@@ -40,6 +40,8 @@ Los requisitos están en `docs/requisitos.md`.
 ## Comandos
 - Ejecutar: `uv run flask --app app run --debug` y abrir http://127.0.0.1:5000
 - Tests: `uv run pytest`
+- Cobertura de los tests: `uv run pytest --cov=app --cov-report=term-missing` (hoy 100 %)
+- Plan de publicación (fases, una a la vez y con aprobación): `docs/plan-publicacion.md`
 
 ## Reglas del proyecto
 - Las cantidades de dinero NUNCA se guardan como números decimales de coma flotante (float). Los guaraníes no tienen céntimos: se guardan como enteros (150000 = ₲ 150.000).

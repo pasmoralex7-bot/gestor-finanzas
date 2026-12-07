@@ -398,3 +398,14 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   El CSS mueve la bolita según `aria-checked`; `tema.js` solo cambia ese valor.
 - Al pasar el ratón la pista se oscurece (sin sombra, como pide la guía de estilo).
 - Tests: 214 pasan. Probado en el navegador en los dos estados.
+
+## 2026-12-07 — Publicación, fase 0: red de seguridad ✅
+- Plan de publicación en `docs/plan-publicacion.md` (6 fases), propuesto desde otro chat
+  y aprobado por el usuario. Una fase a la vez, con aprobación antes de cada una.
+- **pytest-cov** (dependencia solo de desarrollo): mide qué líneas ejecutan los tests.
+  Resultado inicial: 99 %. Faltaban 3 casos de error en `rutas.py` (editar un fijo
+  inexistente, editarlo con datos inválidos, borrar uno inexistente): tests agregados → 100 %.
+- GitHub (con `gh`, ya instalado): activadas las alertas de **Dependabot** y **CodeQL**
+  (configuración por defecto). El escaneo de secretos y el bloqueo al subir ya venían
+  activados (GitHub los activa en repositorios públicos).
+- Tests: 217 pasan.

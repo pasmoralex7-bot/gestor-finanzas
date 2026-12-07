@@ -991,3 +991,26 @@ def test_el_modo_oscuro_es_un_interruptor(cliente):
     # role="switch": los lectores de pantalla lo anuncian como interruptor (activado/desactivado).
     assert 'role="switch"' in html
     assert 'class="interruptor-pista"' in html
+
+
+# ---------- Fijos: casos de error (encontrados al medir la cobertura) ----------
+
+def test_editar_fijo_inexistente_da_404(cliente):
+    assert cliente.get("/fijos/999").status_code == 404
+
+
+def test_editar_fijo_con_datos_invalidos_muestra_error_y_no_cambia(cliente):
+    crear_fijo_web(cliente)
+    id_ = id_del_primer_fijo(cliente)
+    datos = {"nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo", "monto": "abc",
+             "desde_mes": "2026-12"}
+
+    respuesta = cliente.post(f"/fijos/{id_}", data=datos)
+
+    assert respuesta.status_code == 400
+    assert "Importe no válido" in respuesta.get_data(as_text=True)
+    assert "₲ 3.000.000" in cliente.get("/fijos").get_data(as_text=True)  # sigue igual
+
+
+def test_borrar_fijo_inexistente_da_404(cliente):
+    assert cliente.post("/fijos/999/borrar").status_code == 404
