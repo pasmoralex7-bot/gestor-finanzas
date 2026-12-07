@@ -902,3 +902,42 @@ def test_el_icono_es_azul(cliente):
     respuesta.close()
 
     assert 'fill="#316be8"' in svg
+
+
+# ---------- Diseño: modo oscuro ----------
+
+@pytest.mark.parametrize("pagina", ["/", "/fijos", "/evolucion", "/presupuestos"])
+def test_todas_las_paginas_tienen_el_boton_de_modo_oscuro(cliente, pagina):
+    html = cliente.get(pagina).get_data(as_text=True)
+
+    assert 'id="cambiar-tema"' in html
+    assert "/static/tema.js" in html
+
+
+def test_el_modo_se_aplica_antes_de_dibujar_la_pagina(cliente):
+    """El script que elige el modo va en <head>, antes de los estilos: así no hay parpadeo."""
+    html = cliente.get("/").get_data(as_text=True)
+    cabeza = html.split("</head>")[0]
+
+    assert 'localStorage.getItem("tema")' in cabeza
+    assert "prefers-color-scheme: dark" in cabeza
+    assert cabeza.index("data-tema") < cabeza.index("estilos.css")
+
+
+def test_los_estilos_tienen_colores_para_el_modo_oscuro(cliente):
+    respuesta = cliente.get("/static/estilos.css")
+    css = respuesta.get_data(as_text=True)
+    respuesta.close()
+
+    assert ':root[data-tema="oscuro"]' in css
+    assert "color-scheme: dark" in css     # calendarios y listas del navegador también oscuros
+
+
+def test_el_script_del_modo_existe(cliente):
+    respuesta = cliente.get("/static/tema.js")
+    js = respuesta.get_data(as_text=True)
+    respuesta.close()
+
+    assert respuesta.status_code == 200
+    assert 'localStorage.setItem("tema"' in js
+    assert "tema-cambiado" in js            # aviso para que los gráficos se redibujen

@@ -358,3 +358,20 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   principal y habría quedado blanco sobre blanco.
 - Actualizados: `docs/guia-de-estilo.md`, `CLAUDE.md` y el agente `frontend`.
 - Tests: 202 pasan. Revisado en el navegador (inicio y Evolución).
+
+## 2026-12-07 — Diseño: modo oscuro
+- Botón "Modo oscuro" / "Modo claro" en el menú (todas las páginas).
+- La elección se guarda en el navegador (`localStorage`), no en el servidor. Si nunca se
+  eligió, se usa el modo del sistema (`prefers-color-scheme`).
+- **Sin parpadeo:** un script pequeño en `<head>` (antes de cargar los estilos) pone
+  `data-tema="oscuro"|"claro"` en `<html>` antes de dibujar la página. `tema.js` maneja el
+  botón (oculto con `hidden` hasta tener el texto correcto).
+- **Colores:** `:root[data-tema="oscuro"]` redefine las mismas variables (tinta clara,
+  papel/hueso oscuros, verde/rojo del dinero más claros) y `color-scheme: dark` para los
+  controles del navegador (calendario, listas). El resto del CSS no cambia.
+- El panel del saldo escribía en claro usando `--papel`/`--humo`, que en oscuro se
+  invierten: se crearon `--panel-texto` y `--panel-suave`, que no cambian con el modo.
+- Los gráficos leían los colores una sola vez: ahora se dibujan con una función `dibujar()`
+  que se vuelve a llamar con el evento `tema-cambiado` que lanza `tema.js`.
+- Tests: 209 pasan. Probado en el navegador: cambio de modo, gráficos, Evolución, y que la
+  elección se mantiene al cambiar de página y al recargar.

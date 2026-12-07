@@ -11,58 +11,68 @@
   const datos = JSON.parse(fuente.textContent);
 
   // Leer los colores de las variables CSS, así el gráfico sigue la guía de estilo.
-  const css = getComputedStyle(document.documentElement);
-  const color = (nombre) => css.getPropertyValue(nombre).trim();
-  const tinta = color("--tinta");
-  const acento = color("--acento");
-  const ceniza = color("--ceniza");
-  const linea = color("--linea");
+  let grafico = null;
 
-  // Alto según la cantidad de categorías: unos 44px por barra.
-  lienzo.parentElement.style.height = Math.max(120, datos.length * 44 + 24) + "px";
+  // Dibuja el gráfico con los colores actuales (los lee de las variables CSS).
+  // Se vuelve a llamar al cambiar entre modo claro y oscuro.
+  function dibujar() {
+    if (grafico) grafico.destroy();
+    const css = getComputedStyle(document.documentElement);
+    const color = (nombre) => css.getPropertyValue(nombre).trim();
+    const tinta = color("--tinta");
+    const acento = color("--acento");
+    const ceniza = color("--ceniza");
+    const linea = color("--linea");
 
-  // Quien pide "reducir movimiento" en su sistema ve el gráfico sin animación.
-  const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Alto según la cantidad de categorías: unos 44px por barra.
+    lienzo.parentElement.style.height = Math.max(120, datos.length * 44 + 24) + "px";
 
-  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.color = ceniza;
+    // Quien pide "reducir movimiento" en su sistema ve el gráfico sin animación.
+    const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  new Chart(lienzo, {
-    type: "bar",
-    data: {
-      // Cada etiqueta lleva el monto, así se lee sin pasar el ratón: "Comida  ₲ 45.000"
-      labels: datos.map((d) => [d.categoria, d.texto]),
-      datasets: [
-        {
-          data: datos.map((d) => d.total),
-          // La primera barra (la de más gasto) en azul; el resto en tinta.
-          backgroundColor: datos.map((_, i) => (i === 0 ? acento : tinta)),
-          borderRadius: 6,
-          barThickness: 20,
-        },
-      ],
-    },
-    options: {
-      indexAxis: "y", // barras horizontales: los nombres largos se leen mejor
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: sinMovimiento ? false : { duration: 400, easing: "easeOutQuart" },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: tinta,
-          displayColors: false,
-          callbacks: {
-            title: (items) => datos[items[0].dataIndex].categoria,
-            label: (item) => datos[item.dataIndex].texto, // "₲ 45.000"
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.color = ceniza;
+
+    grafico = new Chart(lienzo, {
+      type: "bar",
+      data: {
+        // Cada etiqueta lleva el monto, así se lee sin pasar el ratón: "Comida  ₲ 45.000"
+        labels: datos.map((d) => [d.categoria, d.texto]),
+        datasets: [
+          {
+            data: datos.map((d) => d.total),
+            // La primera barra (la de más gasto) en azul; el resto en tinta.
+            backgroundColor: datos.map((_, i) => (i === 0 ? acento : tinta)),
+            borderRadius: 6,
+            barThickness: 20,
+          },
+        ],
+      },
+      options: {
+        indexAxis: "y", // barras horizontales: los nombres largos se leen mejor
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: sinMovimiento ? false : { duration: 400, easing: "easeOutQuart" },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: tinta,
+            displayColors: false,
+            callbacks: {
+              title: (items) => datos[items[0].dataIndex].categoria,
+              label: (item) => datos[item.dataIndex].texto, // "₲ 45.000"
+            },
           },
         },
+        scales: {
+          // El eje de los montos no muestra números: el monto ya va en cada etiqueta.
+          x: { beginAtZero: true, ticks: { display: false }, grid: { color: linea }, border: { display: false } },
+          y: { grid: { display: false }, border: { color: linea }, ticks: { color: tinta } },
+        },
       },
-      scales: {
-        // El eje de los montos no muestra números: el monto ya va en cada etiqueta.
-        x: { beginAtZero: true, ticks: { display: false }, grid: { color: linea }, border: { display: false } },
-        y: { grid: { display: false }, border: { color: linea }, ticks: { color: tinta } },
-      },
-    },
-  });
+    });
+  }
+
+  dibujar();
+  document.addEventListener("tema-cambiado", dibujar);
 })();

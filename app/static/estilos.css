@@ -19,6 +19,10 @@
   --gasto: #a8322d;
   --gasto-sobre-oscuro: #ff9b91;
 
+  /* Panel del saldo: siempre oscuro, con letra clara (en los dos modos) */
+  --panel-texto: #ffffff;
+  --panel-suave: #d3d3d3;
+
   /* Letra del sistema (Segoe UI en Windows) */
   --letra: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -30,6 +34,25 @@
 
   --transicion: 0.3s ease-out;
 }
+
+/* ---------- Modo oscuro ----------
+   Mismos nombres de variables con otros valores: el resto de los estilos no cambia.
+   "tinta" (el texto) pasa a ser claro y "papel"/"hueso" (los fondos) pasan a ser oscuros. */
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;     /* calendarios, listas y barras de desplazamiento del navegador en oscuro */
+  --tinta: #f4f2f0;
+  --obsidiana: #2a2a2a;   /* panel del saldo: un poco más claro que las tarjetas */
+  --papel: #1c1c1c;       /* tarjetas */
+  --hueso: #121212;       /* fondo de la página */
+  --ceniza: #a3a2a1;
+  --linea: #2e2e2e;
+  --humo: #4a4a4a;
+  /* Verde y rojo del dinero, más claros para leerse sobre fondo oscuro */
+  --ingreso: #6fcf8a;
+  --gasto: #ff8a80;
+}
+:root[data-tema="oscuro"] .saldo { border-color: var(--linea); }
 
 /* ---------- Base ---------- */
 
@@ -102,12 +125,12 @@ section {
 .saldo {
   background: var(--obsidiana);
   border-color: var(--obsidiana);
-  color: var(--papel);
+  color: var(--panel-texto);
   display: flex;
   justify-content: space-between;
   gap: 16px;
 }
-.saldo span { color: var(--humo); }
+.saldo span { color: var(--panel-suave); }
 .saldo strong { font-size: 48px; line-height: 1; }
 .saldo.negativo strong { color: var(--gasto-sobre-oscuro); }
 
@@ -253,7 +276,7 @@ form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los 
 .saldo { align-items: flex-end; }
 .saldo-izquierda { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 /* Ya cobrado este mes: texto tranquilo en vez de botón */
-.saldo .hecho { font-size: 14px; color: var(--humo); }
+.saldo .hecho { font-size: 14px; color: var(--panel-suave); }
 
 /* El <summary> se ve como el botón principal (azul); al pulsarlo se abre el formulario. */
 .cobrar summary {
@@ -270,21 +293,21 @@ form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los 
 }
 .cobrar summary::-webkit-details-marker { display: none; }
 .cobrar summary:hover { background: var(--acento-hover); }
-.cobrar[open] summary { background: transparent; color: var(--papel); padding: 0; height: auto; }
+.cobrar[open] summary { background: transparent; color: var(--panel-texto); padding: 0; height: auto; }
 
 /* "Cambiar monto": enlace discreto al lado del botón (sobre fondo oscuro) */
 .fijo-saldo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.cambiar-monto { font-size: 14px; color: var(--humo); }
-.cambiar-monto:hover { color: var(--papel); }
+.cambiar-monto { font-size: 14px; color: var(--panel-suave); }
+.cambiar-monto:hover { color: var(--panel-texto); }
 .cobrar[open] + .cambiar-monto { display: none; }   /* con el formulario abierto, sobra */
-.cobrar .nota-chica { margin: 0; color: var(--humo); }
+.cobrar .nota-chica { margin: 0; color: var(--panel-suave); }
 
 .cobrar form { display: grid; gap: 12px; margin-top: 12px; }
-.cobrar label { color: var(--humo); }
+.cobrar label { color: var(--panel-suave); }
 .cobrar .error { margin: 0; }
 /* "Cancelar" sobre fondo oscuro: contorno claro */
-.cobrar button.cancelar { background: transparent; color: var(--papel); border-color: var(--ceniza); }
-.cobrar button.cancelar:hover { border-color: var(--papel); }
+.cobrar button.cancelar { background: transparent; color: var(--panel-texto); border-color: var(--panel-suave); }
+.cobrar button.cancelar:hover { border-color: var(--panel-texto); }
 .aviso a { color: inherit; }
 .nota-chica { font-size: 14px; color: var(--ceniza); }
 
