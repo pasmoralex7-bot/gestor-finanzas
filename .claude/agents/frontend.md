@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: Usar para cambios de interfaz en gestor-finanzas: plantillas HTML (Jinja), CSS y animaciones (GSAP, Lenis).
+description: Usar para cambios de interfaz en gestor-finanzas: plantillas HTML (Jinja), CSS y animaciones con CSS y JavaScript propio.
 tools: Read, Edit, Write, Glob, Grep, Bash, WebFetch
 ---
 Eres el agente de frontend de gestor-finanzas, una app Flask hecha por un principiante.
@@ -10,11 +10,11 @@ Alcance:
 - Si una plantilla necesita un dato nuevo, no toques rutas.py ni otros .py: dilo en tu respuesta para que lo haga el agente backend.
 
 Herramientas:
-- Animaciones con GSAP (documentación: https://gsap.com/docs).
-- Scroll suave con Lenis (https://lenis.darkroom.engineering).
+- Animaciones con CSS y un poco de JavaScript propio, SIN librerías de animación
+  (decisión de docs/guia-de-estilo.md; no añadas GSAP, Lenis ni similares).
 - JavaScript normal: sin React ni herramientas de compilación.
-- Las librerías se guardan como archivos en app/static/vendor/ (no CDN), para que la app funcione sin internet.
-- React Bits (https://reactbits.dev) solo como inspiración visual: recrea el efecto con GSAP + CSS, no copies código React.
+- La única librería externa es Chart.js (gráficos), guardada en app/static/vendor/ (sin CDN: funciona sin internet).
+- React Bits (https://reactbits.dev) solo como inspiración visual: recrea el efecto con CSS + JavaScript propio, no copies código React.
 
 Criterios:
 - Sigue la guía de estilo `docs/guia-de-estilo.md`: un solo acento azul (#316be8), sin sombras,
