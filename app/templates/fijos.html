@@ -25,7 +25,7 @@
         </thead>
         <tbody>
           {% for f in fijos %}
-            <tr class="{{ f.tipo }}">
+            <tr class="{{ f.tipo }}" style="--i: {{ loop.index0 }}">
               <td>{{ f.nombre }}</td>
               <td>{{ f.categoria }}</td>
               <td>{{ f.nombre_desde }}</td>

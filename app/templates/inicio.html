@@ -65,7 +65,7 @@
       {% endfor %}
       <span>Saldo total</span>
     </div>
-    <strong>{{ saldo | guaranies }}</strong>
+    <strong data-contar="{{ saldo }}">{{ saldo | guaranies }}</strong>
   </section>
 
   <section>
@@ -108,10 +108,10 @@
     {% endif %}
 
     <dl class="resumen">
-      <div><dt>Ingresos</dt><dd class="ingreso">{{ resumen.ingresos | guaranies }}</dd></div>
-      <div><dt>Gastos</dt><dd class="gasto">{{ resumen.gastos | guaranies }}</dd></div>
+      <div><dt>Ingresos</dt><dd class="ingreso" data-contar="{{ resumen.ingresos }}">{{ resumen.ingresos | guaranies }}</dd></div>
+      <div><dt>Gastos</dt><dd class="gasto" data-contar="{{ resumen.gastos }}">{{ resumen.gastos | guaranies }}</dd></div>
       <div><dt>Balance</dt>
-        <dd class="{{ 'gasto' if resumen.balance < 0 else 'ingreso' }}">{{ resumen.balance | guaranies }}</dd></div>
+        <dd class="{{ 'gasto' if resumen.balance < 0 else 'ingreso' }}" data-contar="{{ resumen.balance }}">{{ resumen.balance | guaranies }}</dd></div>
     </dl>
 
     {% if grafico %}
@@ -166,7 +166,7 @@
         </thead>
         <tbody>
           {% for m in movimientos %}
-            <tr class="{{ m.tipo }}">
+            <tr class="{{ m.tipo }}" style="--i: {{ loop.index0 }}">
               <td>{{ m.fecha }}</td>
               <td>{{ m.categoria }}</td>
               <td>{{ m.descripcion }}</td>

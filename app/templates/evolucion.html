@@ -51,7 +51,7 @@
       </thead>
       <tbody>
         {% for fila in filas %}
-          <tr>
+          <tr style="--i: {{ loop.index0 }}">
             <td><a href="{{ url_for('inicio', mes=fila.mes) }}">{{ nombre_mes(fila.mes) }}</a></td>
             <td class="monto">{{ fila.ingresos | guaranies }}</td>
             <td class="monto">{{ fila.gastos | guaranies }}</td>

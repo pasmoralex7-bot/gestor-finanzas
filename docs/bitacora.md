@@ -375,3 +375,18 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   que se vuelve a llamar con el evento `tema-cambiado` que lanza `tema.js`.
 - Tests: 209 pasan. Probado en el navegador: cambio de modo, gráficos, Evolución, y que la
   elección se mantiene al cambiar de página y al recargar.
+
+## 2026-12-07 — Diseño: animaciones
+- El usuario propuso **ReactBits**. Se descartó: es para páginas hechas con React, y la app
+  usa Flask + plantillas HTML. Habría exigido Node.js, npm, un paso de compilación y
+  reescribir páginas. Los mismos efectos se hicieron con CSS y un poco de JavaScript propio.
+- Efectos (inspirados en "Fade Content", "Count Up" y "Animated List" de ReactBits):
+  tarjetas que aparecen en cascada, filas de tablas en cascada (`style="--i: N"`), barras de
+  presupuesto que se llenan, desplegables que se abren deslizándose, botones que suben y se
+  hunden, transición suave al cambiar de modo, y **contador** del saldo y del resumen.
+- Contador (`animaciones.js`): lee el valor entero de `data-contar`, cuenta en 0,9s con
+  `requestAnimationFrame` y termina poniendo el texto exacto del servidor. Su formato se
+  comparó con `formatear_monto` de Python (incluidos negativos y miles de millones).
+- `prefers-reduced-motion: reduce` apaga todo (la regla CSS existente y una comprobación en
+  el script). Probado en el navegador simulando esa opción.
+- Tests: 213 pasan.

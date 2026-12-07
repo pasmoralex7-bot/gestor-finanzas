@@ -38,7 +38,7 @@
         </thead>
         <tbody>
           {% for p in presupuestos %}
-            <tr>
+            <tr style="--i: {{ loop.index0 }}">
               <td>{{ p.categoria }}</td>
               <td>
                 {# Cambiar el límite: se vuelve a guardar la misma categoría con otro monto. #}

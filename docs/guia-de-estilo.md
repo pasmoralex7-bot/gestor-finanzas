@@ -63,8 +63,20 @@ No añadir más colores.
 - **Foco del teclado:** contorno de 2px tinta (se ve sobre blanco y sobre el azul).
 
 ## Movimiento
-- Transiciones de 0.3s `ease-out`, solo de colores y fondos. Nada decorativo.
+- Transiciones de 0.3s `ease-out` para colores y fondos (también al cambiar de modo).
+- Animaciones cortas (0.25–0.9s), con CSS y un poco de JavaScript propio, sin librerías:
+  - Tarjetas y avisos aparecen subiendo 12px, una detrás de otra (`@keyframes aparecer`).
+  - Filas de las tablas en cascada (cada `<tr>` lleva su posición en `--i`, tope de 12).
+  - Barras de presupuesto que se llenan (`llenar`) y desplegables que se abren (`desplegar`).
+  - Botones: suben 1px al pasar el ratón y se hunden al pulsarlos.
+  - Contador: el saldo y el resumen cuentan desde 0 (`data-contar`, `animaciones.js`).
 - Respetar `prefers-reduced-motion`: sin transiciones ni animaciones para quien lo pida.
+
+## Modo oscuro
+- Botón "Modo oscuro" / "Modo claro" en el menú; la elección se guarda en el navegador.
+- `:root[data-tema="oscuro"]` redefine las mismas variables (tinta clara; papel `#1c1c1c`,
+  hueso `#121212`, obsidiana `#2a2a2a`; ingreso `#6fcf8a`, gasto `#ff8a80`).
+- El panel del saldo usa `--panel-texto` / `--panel-suave`, que no cambian con el modo.
 
 ## Gráficos
 - Barras en `--tinta`; la barra destacada (la mayor) va en `--acento`.

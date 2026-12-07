@@ -941,3 +941,45 @@ def test_el_script_del_modo_existe(cliente):
     assert respuesta.status_code == 200
     assert 'localStorage.setItem("tema"' in js
     assert "tema-cambiado" in js            # aviso para que los gráficos se redibujen
+
+
+# ---------- Diseño: animaciones ----------
+
+def test_estilos_con_animaciones_y_opcion_sin_movimiento(cliente):
+    respuesta = cliente.get("/static/estilos.css")
+    css = respuesta.get_data(as_text=True)
+    respuesta.close()
+
+    for animacion in ("@keyframes aparecer", "@keyframes llenar", "@keyframes desplegar"):
+        assert animacion in css
+    # Quien pide "reducir movimiento" en su sistema no ve animaciones.
+    assert "@media (prefers-reduced-motion: reduce)" in css
+
+
+def test_el_saldo_y_el_resumen_llevan_su_valor_para_el_contador(cliente):
+    registrar(cliente, tipo="ingreso", monto="3.000.000", categoria="Sueldo", fecha="2026-12-03")
+    registrar(cliente, monto="45.000", fecha="2026-12-05")
+
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    assert 'data-contar="2955000">₲ 2.955.000</strong>' in html   # saldo
+    assert 'data-contar="45000">₲ 45.000</dd>' in html             # gastos del mes
+    assert "/static/animaciones.js" in html
+
+
+def test_las_filas_de_la_lista_llevan_su_posicion(cliente):
+    registrar(cliente, fecha="2026-12-01")
+    registrar(cliente, fecha="2026-12-02")
+
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    assert 'style="--i: 0"' in html and 'style="--i: 1"' in html   # para aparecer en cascada
+
+
+def test_el_script_de_animaciones_respeta_sin_movimiento(cliente):
+    respuesta = cliente.get("/static/animaciones.js")
+    js = respuesta.get_data(as_text=True)
+    respuesta.close()
+
+    assert respuesta.status_code == 200
+    assert "prefers-reduced-motion: reduce" in js
