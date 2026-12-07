@@ -25,6 +25,12 @@ Los requisitos están en `docs/requisitos.md`.
 - `docs/bitacora.md` registra decisiones, avances y errores con su solución.
 - Ante un error, buscarlo primero ahí. Al terminar un paso o resolver un error, añadir una entrada al final.
 
+## Grafo del código (graphify)
+- `graphify-out/` (ignorado por git) contiene un grafo del proyecto: `graph.json` (datos), `graph.html` (dibujo), `GRAPH_REPORT.md` (informe).
+- Para preguntas de estructura (quién llama a qué, qué tests cubren algo, qué toca un cambio grande) consultar primero el grafo; para búsquedas puntuales basta buscar texto.
+- El grafo puede estar desactualizado: confirmar en el código antes de fiarse.
+- Después de cada commit con cambios de código, actualizarlo con `/graphify . --update`.
+
 ## Comandos
 - Ejecutar: `uv run flask --app app run --debug` y abrir http://127.0.0.1:5000
 - Tests: `uv run pytest`
