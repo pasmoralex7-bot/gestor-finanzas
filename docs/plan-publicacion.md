@@ -17,6 +17,11 @@ Es un proyecto de aprendizaje: los testers reportan errores y la app se pule pas
 - Falta: usuarios con inicio de sesión (lo más grave), protección CSRF en los formularios,
   `SECRET_KEY` y una configuración de producción con el modo debug apagado.
 
+## Próximo paso (al retomar)
+1. Revisar el resultado del primer análisis de CodeQL (pestaña Security del repositorio
+   en GitHub, o `gh run list -R pasmoralex7-bot/gestor-finanzas`).
+2. Proponer al usuario el plan detallado de la **fase 1 (Blindaje)** y esperar su aprobación.
+
 ## Fases
 
 | Fase | Qué se hace | Estado |
