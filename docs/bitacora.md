@@ -346,3 +346,15 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   para que el historial viejo no se pueda subir por error.
 - `LICENSE` (MIT) y README pensado para otras personas (qué hace, instalación, uso).
 - Tests: 200 pasan.
+
+## 2026-12-07 — Diseño: acento azul #316be8 (antes amarillo)
+- Pedido del usuario: botones azules, tono `#316be8`. Hover `#2557c9`.
+- Texto de los botones en blanco (variable nueva `--sobre-acento`): contraste 4,8:1
+  (el mínimo recomendado para texto es 4,5:1). Sobre el amarillo el texto era negro.
+- Cambian: botones principales, "Cobrar sueldo"/"Registrar salario", la opción activa de
+  Evolución (6/12 meses), la barra mayor del gráfico de gastos (ya sin borde tinta),
+  `icono.svg` (azul con ₲ blanco) e `icono.ico` (regenerado igual que antes).
+- `button.secundario` ahora fija su color de texto (tinta): antes lo heredaba del botón
+  principal y habría quedado blanco sobre blanco.
+- Actualizados: `docs/guia-de-estilo.md`, `CLAUDE.md` y el agente `frontend`.
+- Tests: 202 pasan. Revisado en el navegador (inicio y Evolución).

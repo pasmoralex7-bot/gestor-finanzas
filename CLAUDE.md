@@ -18,7 +18,7 @@ Los requisitos están en `docs/requisitos.md`.
 - V3: movimientos fijos con botón "Cobrar sueldo" (elegir fecha y confirmar) y aviso ✅ · Evolución (comparar meses) ✅ · icono de la pestaña ✅
 
 ## Diseño
-- Todo cambio visual sigue `docs/guia-de-estilo.md` (estilo editorial, acento amarillo `#e4f222`
+- Todo cambio visual sigue `docs/guia-de-estilo.md` (estilo editorial, acento azul `#316be8`
   solo para acciones, sin sombras, sin negritas, verde/rojo apagados solo para el dinero).
 
 ## Bitácora

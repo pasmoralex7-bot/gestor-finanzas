@@ -1,7 +1,7 @@
 # Guía de estilo — Gestor de finanzas
 
 Estilo "revista financiera": páginas casi en blanco y negro, bordes finos en vez de
-sombras, un solo grosor de letra y **un único color de acento** (amarillo flúor) para
+sombras, un solo grosor de letra y **un único color de acento** (azul `#316be8`; antes era amarillo flúor) para
 las acciones. Adaptado de una guía de estilo de referencia de una fintech (2026-12-07);
 se toma solo el estilo, nunca nombres ni logos de terceros.
 
@@ -12,7 +12,8 @@ Los valores viven como variables CSS al principio de `app/static/estilos.css`.
 
 | Variable | Valor | Uso |
 |---|---|---|
-| `--acento` | `#e4f222` | **Solo** acciones principales (botón Guardar) y estados activos. Nunca de fondo decorativo. |
+| `--acento` | `#316be8` | **Solo** acciones principales (botón Guardar) y estados activos. Nunca de fondo decorativo. Hover: `--acento-hover` `#2557c9`. |
+| `--sobre-acento` | `#ffffff` | Texto encima del acento (contraste 4,8:1). |
 | `--tinta` | `#0c0a08` | Texto principal, títulos. |
 | `--obsidiana` | `#1a1919` | Paneles oscuros (la tarjeta del saldo total). |
 | `--papel` | `#ffffff` | Tarjetas. |
@@ -53,18 +54,18 @@ No añadir más colores.
 - **Tarjeta:** fondo papel, borde 1px línea, radio 16px, relleno 24px.
 - **Caja suave** (resumen): fondo hueso, sin borde, radio 12px.
 - **Panel oscuro** (saldo total): fondo obsidiana, texto papel.
-- **Botón principal:** fondo acento, texto tinta, radio 6px, alto 44px. Uno por formulario.
+- **Botón principal:** fondo acento, texto blanco (`--sobre-acento`), radio 6px, alto 44px. Uno por formulario.
 - **Botón secundario** (Filtrar): sin fondo, borde 1px tinta, radio 6px.
 - **Enlace/botón fantasma** (Editar, Cancelar, Todos los meses): sin fondo ni borde;
   al pasar el ratón, fondo hueso.
 - **Borrar:** botón fantasma con texto `--gasto`.
 - **Campo de formulario:** fondo papel, borde 1px humo, radio 10px, alto 44px.
-- **Foco del teclado:** contorno de 2px tinta (el amarillo no se ve sobre blanco).
+- **Foco del teclado:** contorno de 2px tinta (se ve sobre blanco y sobre el azul).
 
 ## Movimiento
 - Transiciones de 0.3s `ease-out`, solo de colores y fondos. Nada decorativo.
 - Respetar `prefers-reduced-motion`: sin transiciones ni animaciones para quien lo pida.
 
 ## Gráficos
-- Barras en `--tinta`; la barra destacada (la mayor) puede ir en `--acento` con borde tinta.
+- Barras en `--tinta`; la barra destacada (la mayor) va en `--acento`.
 - Ejes y rejilla en `--linea`, textos en `--ceniza`. Sin sombras ni degradados.

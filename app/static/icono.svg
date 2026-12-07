@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Icono de la pestaña: el acento amarillo (#e4f222) con el símbolo del guaraní en tinta. -->
-  <rect width="32" height="32" rx="6" fill="#e4f222"/>
+  <!-- Icono de la pestaña: el acento azul (#316be8) con el símbolo del guaraní en blanco. -->
+  <rect width="32" height="32" rx="6" fill="#316be8"/>
   <text x="16" y="24" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif"
-        font-size="24" fill="#0c0a08">₲</text>
+        font-size="24" fill="#ffffff">₲</text>
 </svg>

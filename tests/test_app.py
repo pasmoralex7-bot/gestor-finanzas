@@ -883,3 +883,22 @@ def test_cambiar_monto_lleva_a_editar_el_fijo(cliente_el_dia):
     html = cliente.get("/").get_data(as_text=True)
     assert "Sueldo de diciembre cobrado ✓" in html
     assert f'href="/fijos/{id_}">Cambiar monto</a>' in html
+
+
+# ---------- Diseño: acento azul ----------
+
+def test_el_acento_es_azul(cliente):
+    respuesta = cliente.get("/static/estilos.css")
+    css = respuesta.get_data(as_text=True)
+    respuesta.close()
+
+    assert "--acento: #316be8;" in css
+    assert "#e4f222" not in css            # ya no queda el amarillo
+
+
+def test_el_icono_es_azul(cliente):
+    respuesta = cliente.get("/static/icono.svg")
+    svg = respuesta.get_data(as_text=True)
+    respuesta.close()
+
+    assert 'fill="#316be8"' in svg

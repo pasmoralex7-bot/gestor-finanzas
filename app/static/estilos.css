@@ -3,8 +3,9 @@
 
 :root {
   /* Colores */
-  --acento: #e4f222;      /* solo acciones principales y estados activos */
-  --acento-hover: #d4e20f; /* el mismo amarillo, un poco más oscuro */
+  --acento: #316be8;       /* azul: solo acciones principales y estados activos */
+  --acento-hover: #2557c9; /* el mismo azul, un poco más oscuro */
+  --sobre-acento: #ffffff; /* texto encima del azul (contraste 4,8:1) */
   --tinta: #0c0a08;       /* texto principal */
   --obsidiana: #1a1919;   /* paneles oscuros */
   --papel: #ffffff;       /* tarjetas */
@@ -133,7 +134,7 @@ input, select {
 }
 input:hover, select:hover { border-color: var(--ceniza); }
 
-/* Foco del teclado: contorno tinta (el amarillo no se vería sobre blanco) */
+/* Foco del teclado: contorno tinta, bien visible sobre blanco y sobre el azul */
 :focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 
 /* ---------- Botones y enlaces ---------- */
@@ -149,16 +150,16 @@ button, .boton-fantasma {
               color var(--transicion);
 }
 
-/* Botón principal: el único elemento amarillo de cada formulario */
+/* Botón principal: el único elemento azul de cada formulario */
 button {
   background: var(--acento);
-  color: var(--tinta);
+  color: var(--sobre-acento);
   border: 1px solid var(--acento);
 }
 button:hover { background: var(--acento-hover); border-color: var(--acento-hover); }
 
 /* Botón secundario: contorno */
-button.secundario { background: transparent; border-color: var(--tinta); }
+button.secundario { background: transparent; color: var(--tinta); border-color: var(--tinta); }
 button.secundario:hover { background: var(--hueso); }
 
 /* Fantasma: enlaces con aspecto de botón (Editar, Cancelar, Todos los meses...) */
@@ -254,13 +255,13 @@ form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los 
 /* Ya cobrado este mes: texto tranquilo en vez de botón */
 .saldo .hecho { font-size: 14px; color: var(--humo); }
 
-/* El <summary> se ve como el botón principal (amarillo); al pulsarlo se abre el formulario. */
+/* El <summary> se ve como el botón principal (azul); al pulsarlo se abre el formulario. */
 .cobrar summary {
   display: inline-flex;
   align-items: center;
   height: 44px;
   padding: 0 20px;
-  color: var(--tinta);
+  color: var(--sobre-acento);
   background: var(--acento);
   border-radius: var(--radio-boton);
   cursor: pointer;
@@ -292,7 +293,8 @@ form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los 
 .evolucion-cabecera { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: baseline; }
 .selector { display: flex; gap: 4px; }
 /* La opción elegida (6 o 12 meses) es un "estado activo": lleva el acento. */
-.selector [aria-current="page"] { background: var(--acento); }
+.selector [aria-current="page"],
+.selector [aria-current="page"]:hover { background: var(--acento); color: var(--sobre-acento); }
 .evolucion .grafico-lienzo { height: 280px; }
 .evolucion td a { color: inherit; }
 .evolucion td.ingreso { color: var(--ingreso); }

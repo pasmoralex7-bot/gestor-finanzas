@@ -1,6 +1,6 @@
 // Gráfico de gastos por categoría, con Chart.js (app/static/vendor/).
 // Los datos los prepara Python (rutas.py → datos_grafico) con el dinero ya formateado.
-// Estilo según docs/guia-de-estilo.md: barras en tinta, la mayor resaltada en amarillo.
+// Estilo según docs/guia-de-estilo.md: barras en tinta, la mayor resaltada en azul (el acento).
 
 (function () {
   const lienzo = document.getElementById("grafico-gastos");
@@ -35,10 +35,8 @@
       datasets: [
         {
           data: datos.map((d) => d.total),
-          // La primera barra (la de más gasto) en amarillo con borde tinta; el resto en tinta.
+          // La primera barra (la de más gasto) en azul; el resto en tinta.
           backgroundColor: datos.map((_, i) => (i === 0 ? acento : tinta)),
-          borderColor: tinta,
-          borderWidth: datos.map((_, i) => (i === 0 ? 1 : 0)),
           borderRadius: 6,
           barThickness: 20,
         },
