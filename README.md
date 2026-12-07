@@ -16,10 +16,13 @@ Aplicación web local para registrar ingresos y gastos personales en guaraníes 
 Python 3.14, Flask, SQLite y pytest. Gráficos con Chart.js (incluido en `app/static/vendor/`). Las dependencias se gestionan con [uv](https://docs.astral.sh/uv/).
 
 ## Uso
+Doble clic en `iniciar.bat` (o en el acceso directo "Gestor de finanzas" del escritorio):
+enciende la app y abre http://127.0.0.1:5000 en el navegador. Para apagarla, cerrar la ventana negra.
+
+Para programar (recarga sola con cada cambio):
 ```
 uv run flask --app app run --debug
 ```
-Luego abrir http://127.0.0.1:5000 en el navegador.
 
 ## Tests
 ```

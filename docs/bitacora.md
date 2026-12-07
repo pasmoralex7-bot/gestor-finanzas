@@ -304,3 +304,16 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   sobre una lista vacía (IndexError). Ahora solo se calcula si hay alguno.
 - Tests: 192 pasan. Probado en el navegador: abrir, Cancelar (no suma), cobrar con otra
   fecha (3 de diciembre) y mes olvidado (propone el día 1 de ese mes).
+
+## 2026-12-07 — Acceso directo en el escritorio
+- `iniciar.bat` (en la raíz del proyecto): entra en la carpeta, enciende la app **sin**
+  `--debug` (uso diario) y abre el navegador a los 3 segundos. Si la app ya está encendida
+  (puerto 5000 ocupado, se comprueba con `netstat`), solo abre el navegador.
+  Al final tiene `pause`: si algo falla, la ventana queda abierta para leer el error.
+  Escrito sin tildes y con saltos de línea de Windows (CRLF) para que `cmd` lo lea bien.
+- `app/static/icono.ico`: el icono de la pestaña (₲ amarillo) en formato de Windows.
+  Se capturó el SVG a 256 px con fondo transparente (Playwright) y se guardó como PNG
+  dentro de un `.ico` (Windows lo admite desde Vista), sin instalar nada.
+- Acceso directo "Gestor de finanzas" en el escritorio (fuera del proyecto, no va a git),
+  creado con PowerShell (`WScript.Shell`), apuntando a `iniciar.bat` con ese icono.
+- Si se mueve la carpeta del proyecto, hay que volver a crear el acceso directo.
