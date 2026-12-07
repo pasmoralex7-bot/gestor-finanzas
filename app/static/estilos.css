@@ -50,6 +50,15 @@ button:hover { background: #1858c4; }
 }
 .botones { display: flex; gap: 12px; align-items: center; }
 
+/* Filtros y resumen */
+form.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.resumen { display: flex; gap: 12px; margin: 0 0 12px; }
+.resumen div { flex: 1; background: #f5f6f8; border-radius: 6px; padding: 8px 12px; }
+.resumen dt { font-size: 0.85rem; color: #666; }
+.resumen dd { margin: 0; font-size: 1.2rem; font-weight: 600; }
+.resumen .ingreso { color: #1a7f37; }
+.resumen .gasto { color: #c62828; }
+
 /* Lista */
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }

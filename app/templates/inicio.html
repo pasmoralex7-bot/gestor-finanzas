@@ -15,7 +15,40 @@
   </section>
 
   <section>
-    <h2>Movimientos</h2>
+    <h2>
+      {{ 'Movimientos de ' ~ nombre_mes if nombre_mes else 'Todos los movimientos' }}
+      {%- if categoria %} · {{ categoria }}{% endif %}
+    </h2>
+
+    {# Filtros: es un formulario GET, así el filtro queda en la dirección (/?mes=...). #}
+    <form class="filtros" method="get" action="{{ url_for('inicio') }}">
+      <label>Mes
+        <input type="month" name="mes" value="{{ mes or '' }}">
+      </label>
+      <label>Categoría
+        <select name="categoria">
+          <option value="">Todas</option>
+          {% for c in categorias_usadas %}
+            <option value="{{ c }}" {{ 'selected' if c == categoria }}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Filtrar</button>
+      <a href="{{ url_for('inicio', mes='') }}">Todos los meses</a>
+      <a href="{{ url_for('inicio') }}">Mes actual</a>
+    </form>
+
+    {% if aviso %}
+      <p class="error">{{ aviso }}</p>
+    {% endif %}
+
+    <dl class="resumen">
+      <div><dt>Ingresos</dt><dd class="ingreso">{{ resumen.ingresos | guaranies }}</dd></div>
+      <div><dt>Gastos</dt><dd class="gasto">{{ resumen.gastos | guaranies }}</dd></div>
+      <div><dt>Balance</dt>
+        <dd class="{{ 'gasto' if resumen.balance < 0 else 'ingreso' }}">{{ resumen.balance | guaranies }}</dd></div>
+    </dl>
+
     {% if movimientos %}
       <table>
         <thead>
@@ -43,6 +76,8 @@
           {% endfor %}
         </tbody>
       </table>
+    {% elif hay_movimientos %}
+      <p class="vacio">No hay movimientos para este filtro.</p>
     {% else %}
       <p class="vacio">Todavía no hay movimientos. Registra el primero con el formulario.</p>
     {% endif %}

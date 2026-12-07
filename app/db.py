@@ -3,10 +3,14 @@
 SQLite guarda todo en un solo archivo, así los datos siguen ahí al cerrar la app.
 """
 
+import re
 import sqlite3
 from datetime import date
 
 TIPOS_VALIDOS = ("ingreso", "gasto")
+
+# Un mes en formato AAAA-MM, con el mes entre 01 y 12.
+_FORMATO_MES = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
 
 def conectar(ruta):
@@ -68,12 +72,65 @@ def agregar_movimiento(conexion, tipo, monto, fecha, categoria, descripcion):
     return cursor.lastrowid
 
 
-def listar_movimientos(conexion):
-    """Devuelve todos los movimientos, del más reciente al más antiguo."""
+def es_mes_valido(mes):
+    """True si `mes` tiene el formato AAAA-MM (por ejemplo "2026-12")."""
+    return bool(_FORMATO_MES.fullmatch(mes))
+
+
+def _condiciones(mes, categoria):
+    """Arma la parte WHERE de la consulta según los filtros que se usen.
+
+    Devuelve (texto_sql, valores). Si no hay filtros, el texto queda vacío.
+    Los valores van aparte (con "?") para que SQLite los trate como datos
+    y nunca como código: así se evitan errores y ataques de "inyección SQL".
+    """
+    partes, valores = [], []
+    if mes is not None:
+        if not es_mes_valido(mes):
+            raise ValueError(f"Mes no válido: {mes!r}. Formato: AAAA-MM.")
+        # Las fechas son "AAAA-MM-DD": sus 7 primeros caracteres son el mes.
+        partes.append("substr(fecha, 1, 7) = ?")
+        valores.append(mes)
+    if categoria is not None:
+        partes.append("categoria = ?")
+        valores.append(categoria)
+    texto = " WHERE " + " AND ".join(partes) if partes else ""
+    return texto, valores
+
+
+def listar_movimientos(conexion, mes=None, categoria=None):
+    """Devuelve los movimientos, del más reciente al más antiguo.
+
+    `mes` ("AAAA-MM") y `categoria` son filtros opcionales: None = sin filtrar.
+    """
+    donde, valores = _condiciones(mes, categoria)
     filas = conexion.execute(
-        "SELECT * FROM movimientos ORDER BY fecha DESC, id DESC"
+        f"SELECT * FROM movimientos{donde} ORDER BY fecha DESC, id DESC", valores
     ).fetchall()
     return [dict(fila) for fila in filas]
+
+
+def resumir(conexion, mes=None, categoria=None):
+    """Totales de ingresos y gastos (con los mismos filtros que la lista)."""
+    donde, valores = _condiciones(mes, categoria)
+    ingresos, gastos = conexion.execute(
+        f"""
+        SELECT
+            COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN monto END), 0),
+            COALESCE(SUM(CASE WHEN tipo = 'gasto'   THEN monto END), 0)
+        FROM movimientos{donde}
+        """,
+        valores,
+    ).fetchone()
+    return {"ingresos": ingresos, "gastos": gastos, "balance": ingresos - gastos}
+
+
+def listar_categorias(conexion):
+    """Las categorías que ya se usaron, sin repetir y en orden alfabético."""
+    filas = conexion.execute(
+        "SELECT DISTINCT categoria FROM movimientos ORDER BY categoria"
+    ).fetchall()
+    return [fila[0] for fila in filas]
 
 
 def calcular_saldo(conexion):

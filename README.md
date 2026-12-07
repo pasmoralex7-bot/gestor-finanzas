@@ -5,6 +5,7 @@ Aplicación web local para registrar ingresos y gastos personales en guaraníes 
 - Requisitos: [docs/requisitos.md](docs/requisitos.md)
 - Bitácora (decisiones, avances y errores): [docs/bitacora.md](docs/bitacora.md)
 - Estado: Versión 1 completa (registrar, listar, editar y borrar movimientos; saldo total).
+  Versión 2 en curso: ya hay filtros por mes y categoría con resumen de ingresos, gastos y balance.
 
 ## Tecnología
 Python 3.14, Flask, SQLite y pytest. Las dependencias se gestionan con [uv](https://docs.astral.sh/uv/).

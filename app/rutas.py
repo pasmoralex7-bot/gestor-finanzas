@@ -10,8 +10,11 @@ from app.db import (
     borrar_movimiento,
     calcular_saldo,
     conectar,
+    es_mes_valido,
+    listar_categorias,
     listar_movimientos,
     obtener_movimiento,
+    resumir,
 )
 from app.dinero import leer_monto, separar_miles
 
@@ -20,6 +23,17 @@ CATEGORIAS_SUGERIDAS = [
     "Sueldo", "Comida", "Supermercado", "Transporte", "Vivienda",
     "Servicios", "Salud", "Educación", "Ocio", "Otros",
 ]
+
+MESES = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+    "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+]
+
+
+def nombre_mes(mes):
+    """ "2026-12" → "diciembre de 2026" """
+    anio, numero = mes.split("-")
+    return f"{MESES[int(numero) - 1]} de {anio}"
 
 
 def obtener_conexion():
@@ -51,19 +65,60 @@ def leer_formulario(datos):
     )
 
 
+def leer_filtros():
+    """Lee los filtros de la dirección (por ejemplo /?mes=2026-12&categoria=Comida).
+
+    Devuelve (mes, categoria, aviso). None significa "sin filtrar".
+    - Sin "mes" en la dirección → el mes actual.
+    - "mes" vacío (/?mes=) → todos los meses.
+    - "mes" inválido → todos los meses y un aviso.
+    """
+    aviso = None
+    mes = request.args.get("mes")
+    if mes is None:
+        mes = date.today().strftime("%Y-%m")
+    elif mes == "":
+        mes = None
+    elif not es_mes_valido(mes):
+        aviso = f"Mes no válido: {mes!r}. Se muestran todos los meses."
+        mes = None
+
+    categoria = request.args.get("categoria") or None  # "" = todas
+    return mes, categoria, aviso
+
+
+def ir_al_mes_de(fecha):
+    """Redirige a la página principal mostrando el mes de esa fecha (AAAA-MM-DD)."""
+    # Redirigir tras guardar evita que al recargar la página (F5)
+    # se envíe el formulario otra vez y se duplique el movimiento.
+    return redirect(url_for("inicio", mes=fecha[:7]))
+
+
 def mostrar_inicio(formulario=None, error=None, codigo=200):
-    """Dibuja la página principal: saldo, formulario y lista de movimientos."""
+    """Dibuja la página principal: saldo, formulario, filtros y movimientos."""
     conexion = obtener_conexion()
+    mes, categoria, aviso = leer_filtros()
+    categorias_usadas = listar_categorias(conexion)
     if formulario is None:
         # Valores iniciales del formulario: un gasto con fecha de hoy.
         formulario = {"tipo": "gasto", "fecha": date.today().isoformat()}
+
     html = render_template(
         "inicio.html",
-        movimientos=listar_movimientos(conexion),
         saldo=calcular_saldo(conexion),
         formulario=formulario,
         error=error,
         categorias=CATEGORIAS_SUGERIDAS,
+        # Filtros y lo que se ve con ellos
+        mes=mes,
+        nombre_mes=nombre_mes(mes) if mes else None,
+        categoria=categoria,
+        aviso=aviso,
+        categorias_usadas=categorias_usadas,
+        movimientos=listar_movimientos(conexion, mes, categoria),
+        resumen=resumir(conexion, mes, categoria),
+        # Si no hay ninguna categoría usada, la base de datos está vacía.
+        hay_movimientos=bool(categorias_usadas),
     )
     return html, codigo
 
@@ -90,14 +145,12 @@ def registrar_rutas(app):
     @app.route("/nuevo", methods=["POST"])
     def nuevo():
         try:
-            agregar_movimiento(obtener_conexion(), *leer_formulario(request.form))
+            datos = leer_formulario(request.form)
+            agregar_movimiento(obtener_conexion(), *datos)
         except ValueError as error:
             # Volver a mostrar la página con el mensaje y lo que el usuario escribió.
             return mostrar_inicio(formulario=request.form, error=str(error), codigo=400)
-
-        # Redirigir tras guardar evita que al recargar la página (F5)
-        # se envíe el formulario otra vez y se duplique el movimiento.
-        return redirect(url_for("inicio"))
+        return ir_al_mes_de(datos[2])  # datos[2] es la fecha
 
     @app.route("/editar/<int:id_movimiento>", methods=["GET", "POST"])
     def editar(id_movimiento):
@@ -112,14 +165,18 @@ def registrar_rutas(app):
             return mostrar_edicion(id_movimiento, formulario)
 
         try:
-            actualizar_movimiento(conexion, id_movimiento, *leer_formulario(request.form))
+            datos = leer_formulario(request.form)
+            actualizar_movimiento(conexion, id_movimiento, *datos)
         except ValueError as error:
             return mostrar_edicion(id_movimiento, request.form, str(error), codigo=400)
-        return redirect(url_for("inicio"))
+        return ir_al_mes_de(datos[2])
 
     # Solo POST: borrar únicamente con el botón, nunca al visitar un enlace.
     @app.route("/borrar/<int:id_movimiento>", methods=["POST"])
     def borrar(id_movimiento):
-        if not borrar_movimiento(obtener_conexion(), id_movimiento):
+        conexion = obtener_conexion()
+        movimiento = obtener_movimiento(conexion, id_movimiento)
+        if movimiento is None:
             abort(404)
-        return redirect(url_for("inicio"))
+        borrar_movimiento(conexion, id_movimiento)
+        return ir_al_mes_de(movimiento["fecha"])

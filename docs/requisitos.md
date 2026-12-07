@@ -9,8 +9,8 @@
 - [x] Los datos se guardan y siguen ahí al cerrar la app.
 
 ## Versión 2 (ideas para después)
-- [ ] Filtrar por mes y por categoría.
-- [ ] Resumen mensual: total de ingresos, gastos y ahorro.
+- [x] Filtrar por mes y por categoría.
+- [x] Resumen mensual: total de ingresos, gastos y ahorro.
 - [ ] Gráficos de gastos por categoría.
 - [ ] Presupuestos por categoría con aviso al superarlos.
 - [ ] Exportar a Excel/CSV.

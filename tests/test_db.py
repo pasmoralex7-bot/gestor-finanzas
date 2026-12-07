@@ -7,8 +7,10 @@ from app.db import (
     calcular_saldo,
     conectar,
     crear_tablas,
+    listar_categorias,
     listar_movimientos,
     obtener_movimiento,
+    resumir,
 )
 
 
@@ -159,3 +161,69 @@ def test_borrar_movimiento(conexion):
 
 def test_borrar_inexistente_devuelve_false(conexion):
     assert borrar_movimiento(conexion, 999) is False
+
+
+# --- filtros por mes y categoría (Versión 2) ---
+
+@pytest.fixture
+def con_datos(conexion):
+    """Base de datos con movimientos de noviembre y diciembre."""
+    agregar_movimiento(conexion, "ingreso", 5000000, "2026-11-01", "Sueldo", "nov")
+    agregar_movimiento(conexion, "gasto", 300000, "2026-11-15", "Comida", "nov")
+    agregar_movimiento(conexion, "ingreso", 5000000, "2026-12-01", "Sueldo", "dic")
+    agregar_movimiento(conexion, "gasto", 45000, "2026-12-02", "Comida", "dic")
+    agregar_movimiento(conexion, "gasto", 20000, "2026-12-03", "Transporte", "dic")
+    return conexion
+
+
+def test_filtrar_por_mes(con_datos):
+    movimientos = listar_movimientos(con_datos, mes="2026-12")
+
+    assert len(movimientos) == 3
+    assert all(m["fecha"].startswith("2026-12") for m in movimientos)
+
+
+def test_filtrar_por_categoria(con_datos):
+    movimientos = listar_movimientos(con_datos, categoria="Comida")
+
+    assert [m["monto"] for m in movimientos] == [45000, 300000]
+
+
+def test_filtrar_por_mes_y_categoria(con_datos):
+    movimientos = listar_movimientos(con_datos, mes="2026-11", categoria="Comida")
+
+    assert [m["monto"] for m in movimientos] == [300000]
+
+
+def test_sin_filtros_devuelve_todo(con_datos):
+    assert len(listar_movimientos(con_datos)) == 5
+
+
+@pytest.mark.parametrize("mes", ["2026-13", "2026-1", "diciembre", "2026-12-01", ""])
+def test_mes_invalido_lanza_error(con_datos, mes):
+    with pytest.raises(ValueError):
+        listar_movimientos(con_datos, mes=mes)
+
+
+def test_resumir_un_mes(con_datos):
+    assert resumir(con_datos, mes="2026-12") == {
+        "ingresos": 5000000,
+        "gastos": 65000,
+        "balance": 4935000,
+    }
+
+
+def test_resumir_mes_y_categoria(con_datos):
+    assert resumir(con_datos, mes="2026-12", categoria="Comida") == {
+        "ingresos": 0,
+        "gastos": 45000,
+        "balance": -45000,
+    }
+
+
+def test_resumir_sin_movimientos_da_ceros(conexion):
+    assert resumir(conexion, mes="2026-12") == {"ingresos": 0, "gastos": 0, "balance": 0}
+
+
+def test_listar_categorias_sin_repetir_y_ordenadas(con_datos):
+    assert listar_categorias(con_datos) == ["Comida", "Sueldo", "Transporte"]

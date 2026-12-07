@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from app import create_app
@@ -96,7 +98,7 @@ def test_la_lista_tiene_enlaces_de_editar_y_borrar(cliente):
     registrar(cliente)
     id_ = primer_id(cliente)
 
-    html = cliente.get("/").get_data(as_text=True)
+    html = cliente.get("/?mes=").get_data(as_text=True)  # todos los meses
 
     assert f"/editar/{id_}" in html
     assert f"/borrar/{id_}" in html
@@ -169,7 +171,7 @@ def test_borrar_no_funciona_visitando_un_enlace(cliente):
 
     cliente.get(f"/borrar/{id_}")
 
-    assert "Seguro" in cliente.get("/").get_data(as_text=True)
+    assert "Seguro" in cliente.get("/?mes=").get_data(as_text=True)
 
 
 @pytest.mark.parametrize("metodo, ruta", [
@@ -181,3 +183,102 @@ def test_movimiento_inexistente_da_404(cliente, metodo, ruta):
     datos = {"tipo": "gasto", "monto": "1.000", "fecha": "2026-12-07", "categoria": "Otros"}
     respuesta = getattr(cliente, metodo)(ruta, data=datos)
     assert respuesta.status_code == 404  # 404 = no encontrado
+
+
+# --- filtros por mes y categoría (Versión 2) ---
+
+def test_por_defecto_muestra_solo_el_mes_actual(cliente):
+    registrar(cliente, fecha=date.today().isoformat(), descripcion="Este mes")
+    registrar(cliente, fecha="2020-01-15", descripcion="Hace mucho")
+
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert "Este mes" in html
+    assert "Hace mucho" not in html
+
+
+def test_filtrar_por_mes_en_la_direccion(cliente):
+    registrar(cliente, fecha="2026-11-20", descripcion="De noviembre")
+    registrar(cliente, fecha="2026-12-05", descripcion="De diciembre")
+
+    html = cliente.get("/?mes=2026-11").get_data(as_text=True)
+
+    assert "De noviembre" in html
+    assert "De diciembre" not in html
+    assert "noviembre de 2026" in html  # el título dice qué mes se está viendo
+
+
+def test_mes_vacio_muestra_todos(cliente):
+    registrar(cliente, fecha="2026-11-20", descripcion="De noviembre")
+    registrar(cliente, fecha="2026-12-05", descripcion="De diciembre")
+
+    html = cliente.get("/?mes=").get_data(as_text=True)
+
+    assert "De noviembre" in html
+    assert "De diciembre" in html
+
+
+def test_filtrar_por_categoria(cliente):
+    registrar(cliente, categoria="Comida", descripcion="Almuerzo")
+    registrar(cliente, categoria="Transporte", descripcion="Colectivo")
+
+    html = cliente.get("/?mes=&categoria=Transporte").get_data(as_text=True)
+
+    assert "Colectivo" in html
+    assert "Almuerzo" not in html
+
+
+def test_resumen_de_lo_filtrado(cliente):
+    registrar(cliente, tipo="ingreso", monto="1.000.000", fecha="2026-11-01", categoria="Sueldo")
+    registrar(cliente, tipo="ingreso", monto="200.000", fecha="2026-12-01", categoria="Otros")
+    registrar(cliente, tipo="gasto", monto="45.000", fecha="2026-12-02", categoria="Comida")
+
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    assert "₲ 200.000" in html      # ingresos de diciembre
+    assert "₲ 45.000" in html       # gastos de diciembre
+    assert "₲ 155.000" in html      # balance de diciembre
+    assert "₲ 1.155.000" in html    # el saldo total no depende del filtro
+
+
+def test_mes_invalido_muestra_aviso_y_no_rompe(cliente):
+    respuesta = cliente.get("/?mes=2026-13")
+
+    assert respuesta.status_code == 200
+    assert "Mes no válido" in respuesta.get_data(as_text=True)
+
+
+def test_filtro_sin_resultados(cliente):
+    registrar(cliente, fecha="2026-12-05")
+
+    html = cliente.get("/?mes=2020-01").get_data(as_text=True)
+
+    assert "No hay movimientos para este filtro" in html
+
+
+def test_desplegable_tiene_las_categorias_usadas(cliente):
+    registrar(cliente, categoria="Mascotas")
+
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert '<option value="Mascotas"' in html
+
+
+def test_tras_registrar_se_ve_el_mes_del_movimiento(cliente):
+    respuesta = registrar(cliente, fecha="2020-01-15", descripcion="Gasto antiguo")
+
+    assert "Gasto antiguo" in respuesta.get_data(as_text=True)
+
+
+def test_tras_editar_se_ve_el_mes_del_movimiento(cliente):
+    registrar(cliente, fecha="2026-12-05", descripcion="Para mover")
+    id_ = primer_id(cliente)
+
+    respuesta = cliente.post(
+        f"/editar/{id_}",
+        data={"tipo": "gasto", "monto": "1.000", "fecha": "2020-01-15",
+              "categoria": "Otros", "descripcion": "Para mover"},
+        follow_redirects=True,
+    )
+
+    assert "Para mover" in respuesta.get_data(as_text=True)

@@ -93,3 +93,30 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Problema: la herramienta de navegador guardó sus archivos en `proyectos\.playwright-mcp`
   (la carpeta de arriba), porque se abrió cuando la sesión de VS Code estaba en `proyectos`.
   **Solución:** se borró esa carpeta. Abrir siempre VS Code en la carpeta `gestor-finanzas`.
+
+## 2026-12-07 — Versión 2: filtros por mes y categoría + resumen ✅
+- Encima de la lista: filtro por **mes** (selector de mes) y **categoría** (las ya usadas).
+  Debajo, un resumen de lo filtrado: **ingresos, gastos y balance**. Cubre también el
+  requisito "Resumen mensual".
+- Decisiones:
+  - Al abrir la app se ve **el mes actual** (lo eligió el usuario). "Todos los meses" y
+    "Mes actual" son enlaces rápidos.
+  - El filtro va en la dirección: `/?mes=2026-12&categoria=Comida`. Sin `mes` = mes actual;
+    `mes=` vacío = todos; mes inválido = todos + aviso (no rompe la página).
+  - El **saldo total** de arriba no cambia con los filtros (es todo tu dinero).
+  - Tras guardar, editar o borrar, la página va **al mes de ese movimiento**, para que no
+    "desaparezca" si es de otro mes.
+  - Lista vacía: "Todavía no hay movimientos" si la base está vacía; "No hay movimientos
+    para este filtro" si el filtro no encuentra nada.
+- Código:
+  - `app/db.py`: `listar_movimientos(con, mes, categoria)`, `resumir`, `listar_categorias`,
+    `es_mes_valido`. `_condiciones` arma el filtro con "?" (nunca pegando texto en el SQL,
+    para evitar inyección SQL).
+  - `app/rutas.py`: `leer_filtros`, `nombre_mes` ("2026-12" → "diciembre de 2026"), `ir_al_mes_de`.
+- Tests: 82 pasan. Probado en el navegador (salto al mes, filtro por categoría, todos los meses).
+- **Ojo con los tests y "el mes actual":** dos tests viejos miraban `/` esperando ver un
+  movimiento con fecha 2026-12-07. Desde ahora `/` = mes actual, así que en enero fallarían.
+  Se cambiaron a `/?mes=` (todos). Regla: un test no debe depender de la fecha de hoy,
+  salvo que use `date.today()` a propósito.
+- Problema repetido: la herramienta de navegador volvió a guardar en `proyectos\.playwright-mcp`
+  (la sesión estaba abierta en `proyectos`). Se borró. Abrir VS Code en `gestor-finanzas`.
