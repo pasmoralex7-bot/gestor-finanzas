@@ -194,6 +194,7 @@ form.campos .error { margin: 0; }
 /* ---------- Filtros y resumen ---------- */
 
 form.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los filtros */
 
 .resumen { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; }
 .resumen div {

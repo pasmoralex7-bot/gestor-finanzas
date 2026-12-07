@@ -413,3 +413,55 @@ def test_con_todos_los_meses_no_hay_bloque_de_presupuestos(cliente):
 
     assert "Presupuestos del mes" not in html
     assert "Superaste" not in html
+
+
+# --- exportar a CSV (Versión 2) ---
+
+def test_exportar_csv_del_mes(cliente):
+    registrar(cliente, fecha="2026-12-02", descripcion="De diciembre")
+    registrar(cliente, fecha="2026-11-20", descripcion="De noviembre")
+
+    respuesta = cliente.get("/exportar.csv?mes=2026-12")
+
+    texto = respuesta.get_data(as_text=True)
+    assert respuesta.status_code == 200
+    assert respuesta.mimetype == "text/csv"
+    assert "movimientos-2026-12.csv" in respuesta.headers["Content-Disposition"]
+    assert "attachment" in respuesta.headers["Content-Disposition"]  # se descarga, no se abre
+    assert "De diciembre" in texto
+    assert "De noviembre" not in texto
+
+
+def test_exportar_todos_los_meses(cliente):
+    registrar(cliente, fecha="2026-12-02", descripcion="De diciembre")
+    registrar(cliente, fecha="2026-11-20", descripcion="De noviembre")
+
+    respuesta = cliente.get("/exportar.csv?mes=")
+
+    texto = respuesta.get_data(as_text=True)
+    assert "movimientos-todos.csv" in respuesta.headers["Content-Disposition"]
+    assert "De diciembre" in texto and "De noviembre" in texto
+
+
+def test_exportar_respeta_la_categoria(cliente):
+    registrar(cliente, categoria="Comida", descripcion="Almuerzo")
+    registrar(cliente, categoria="Transporte", descripcion="Colectivo")
+
+    texto = cliente.get("/exportar.csv?mes=&categoria=Transporte").get_data(as_text=True)
+
+    assert "Colectivo" in texto
+    assert "Almuerzo" not in texto
+
+
+def test_el_boton_de_descarga_lleva_los_filtros_actuales(cliente):
+    registrar(cliente, categoria="Comida")
+
+    html = cliente.get("/?mes=2026-12&categoria=Comida").get_data(as_text=True)
+
+    assert "/exportar.csv?mes=2026-12&amp;categoria=Comida" in html
+
+
+def test_el_boton_de_descarga_con_todos_los_meses(cliente):
+    html = cliente.get("/?mes=").get_data(as_text=True)
+
+    assert "/exportar.csv?mes=" in html

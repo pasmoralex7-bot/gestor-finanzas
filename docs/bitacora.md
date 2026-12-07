@@ -180,3 +180,25 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Cuidado aprendido: no meter textos del usuario dentro de `onsubmit="confirm('...')"`;
   un nombre con apóstrofo (d'Ana) rompería el JavaScript. Se usa un texto fijo.
 - Tests: 118 pasan. Probado en el navegador (los tres estados y el aviso).
+
+### Error (al hacer el commit de presupuestos): el commit no se hizo, sin mensaje visible
+- **Síntoma:** `git commit` desde PowerShell dejó los archivos preparados pero no creó el commit.
+- **Causa:** el mensaje tenía comillas dobles dentro ("Presupuestos del mes"). PowerShell 5.1
+  pasa mal las comillas dobles a programas externos como git y el mensaje se rompe.
+  Además, los errores estaban ocultos (`2>$null`), así que no se vio nada.
+- **Solución:** repetir el commit desde Bash (Git Bash). Desde entonces: **comprobar siempre
+  con `git log` que el commit existe**, y evitar comillas dobles dentro de los mensajes en PowerShell.
+
+## 2026-12-07 — Versión 2: exportar a CSV ✅ (Versión 2 completa)
+- Botón **"Descargar CSV"** junto a los filtros: descarga lo que se está viendo
+  (`movimientos-2026-12.csv`, `movimientos-todos.csv`; respeta la categoría).
+- Decisión del usuario: **solo CSV** (sin dependencias nuevas; Excel lo abre igual).
+- `app/exportar.py` (nuevo): `generar_csv(movimientos)` con el módulo `csv` de Python.
+  - Separador `;` (Excel en español usa la coma para decimales).
+  - Monto entero con signo (gastos negativos), sin "₲" ni puntos: Excel puede sumarlo.
+  - Marca BOM al principio: Excel reconoce UTF-8 (tildes, ñ, ₲ se ven bien).
+  - **Protección contra inyección CSV:** textos que empiezan por `=`, `+`, `-`, `@` llevan
+    un apóstrofo delante para que Excel no los ejecute como fórmula.
+- `app/rutas.py`: ruta `/exportar.csv` con los mismos filtros que la lista;
+  `Content-Disposition: attachment` hace que el navegador lo descargue.
+- Tests: 129 pasan. Probado descargando un CSV real: BOM, `;`, tildes y suma = balance del mes.

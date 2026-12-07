@@ -2,7 +2,16 @@
 
 from datetime import date
 
-from flask import abort, current_app, g, redirect, render_template, request, url_for
+from flask import (
+    Response,
+    abort,
+    current_app,
+    g,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 
 from app.db import (
     actualizar_movimiento,
@@ -22,6 +31,7 @@ from app.db import (
     resumir,
 )
 from app.dinero import formatear_monto, leer_monto, separar_miles
+from app.exportar import generar_csv
 from app.presupuestos import evaluar
 
 # Sugerencias para el campo "categoría" (se puede escribir cualquier otra).
@@ -226,6 +236,21 @@ def registrar_rutas(app):
             abort(404)
         borrar_movimiento(conexion, id_movimiento)
         return ir_al_mes_de(movimiento["fecha"])
+
+    # ---------- Exportar ----------
+
+    @app.route("/exportar.csv")
+    def exportar():
+        """Descarga los movimientos que se ven con los filtros actuales."""
+        mes, categoria, _aviso = leer_filtros()
+        movimientos = listar_movimientos(obtener_conexion(), mes, categoria)
+        nombre = f"movimientos-{mes or 'todos'}.csv"
+        return Response(
+            generar_csv(movimientos),
+            mimetype="text/csv",
+            # "attachment" hace que el navegador lo descargue en vez de mostrarlo.
+            headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+        )
 
     # ---------- Presupuestos ----------
 

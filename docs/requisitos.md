@@ -8,12 +8,12 @@
 - [x] Ver el saldo total (ingresos − gastos).
 - [x] Los datos se guardan y siguen ahí al cerrar la app.
 
-## Versión 2 (ideas para después)
+## Versión 2 (completa: 2026-12-07)
 - [x] Filtrar por mes y por categoría.
 - [x] Resumen mensual: total de ingresos, gastos y ahorro.
 - [x] Gráficos de gastos por categoría.
 - [x] Presupuestos por categoría con aviso al superarlos.
-- [ ] Exportar a Excel/CSV.
+- [x] Exportar a Excel/CSV (CSV que Excel abre directamente).
 
 ## Preguntas resueltas (2026-12-07)
 - ¿App web, de escritorio o de terminal? → **Web local.**
