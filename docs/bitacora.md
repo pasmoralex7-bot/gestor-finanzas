@@ -120,3 +120,19 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   salvo que use `date.today()` a propósito.
 - Problema repetido: la herramienta de navegador volvió a guardar en `proyectos\.playwright-mcp`
   (la sesión estaba abierta en `proyectos`). Se borró. Abrir VS Code en `gestor-finanzas`.
+
+## 2026-12-07 — Rediseño con guía de estilo ✅
+- El usuario aportó una guía de estilo de referencia (fintech, estilo "revista financiera").
+  Se guardó **adaptada** en `docs/guia-de-estilo.md` (solo el estilo, sin nombres ni logos).
+- Decisiones del usuario:
+  - Ingresos/gastos en **verde y rojo apagados** (excepción a la regla de "un solo acento").
+  - **Letra del sistema** (Segoe UI): la de la guía original es de pago.
+  - Orden: primero el estilo, después el gráfico de Chart.js (commit aparte).
+- `app/static/estilos.css` reescrito con **variables CSS** (`--acento`, `--tinta`, ...).
+  Saldo total en panel oscuro; botón Guardar amarillo; Filtrar con contorno; Editar,
+  Cancelar y enlaces de filtro como botones "fantasma"; tarjetas sin sombra.
+- La guía está enlazada desde `CLAUDE.md` y desde el subagente `.claude/agents/frontend.md`.
+
+### Error: filas enteras de la tabla en verde o rojo
+- **Causa:** la regla `.ingreso { color: verde }` también se aplicaba a `<tr class="ingreso">`.
+- **Solución:** limitar el color a los montos: `tr.ingreso .monto` y `.resumen .ingreso`.

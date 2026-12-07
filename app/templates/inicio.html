@@ -33,9 +33,9 @@
           {% endfor %}
         </select>
       </label>
-      <button type="submit">Filtrar</button>
-      <a href="{{ url_for('inicio', mes='') }}">Todos los meses</a>
-      <a href="{{ url_for('inicio') }}">Mes actual</a>
+      <button type="submit" class="secundario">Filtrar</button>
+      <a class="boton-fantasma" href="{{ url_for('inicio', mes='') }}">Todos los meses</a>
+      <a class="boton-fantasma" href="{{ url_for('inicio') }}">Mes actual</a>
     </form>
 
     {% if aviso %}
@@ -65,7 +65,7 @@
               <td>{{ m.descripcion }}</td>
               <td class="monto">{{ (m.monto if m.tipo == 'ingreso' else -m.monto) | guaranies }}</td>
               <td class="acciones">
-                <a href="{{ url_for('editar', id_movimiento=m.id) }}">Editar</a>
+                <a class="boton-fantasma" href="{{ url_for('editar', id_movimiento=m.id) }}">Editar</a>
                 {# confirm() muestra "¿Seguro?"; si se pulsa Cancelar, no se envía. #}
                 <form method="post" action="{{ url_for('borrar', id_movimiento=m.id) }}"
                       onsubmit="return confirm('¿Borrar este movimiento? No se puede deshacer.');">

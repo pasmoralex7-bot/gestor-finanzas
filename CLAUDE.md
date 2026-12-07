@@ -15,6 +15,10 @@ Los requisitos están en `docs/requisitos.md`.
 - Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
 - V2: filtros por mes/categoría + resumen ✅ · pendientes: gráficos, presupuestos, exportar (ver `docs/requisitos.md`).
 
+## Diseño
+- Todo cambio visual sigue `docs/guia-de-estilo.md` (estilo editorial, acento amarillo `#e4f222`
+  solo para acciones, sin sombras, sin negritas, verde/rojo apagados solo para el dinero).
+
 ## Bitácora
 - `docs/bitacora.md` registra decisiones, avances y errores con su solución.
 - Ante un error, buscarlo primero ahí. Al terminar un paso o resolver un error, añadir una entrada al final.

@@ -17,6 +17,8 @@ Herramientas:
 - React Bits (https://reactbits.dev) solo como inspiración visual: recrea el efecto con GSAP + CSS, no copies código React.
 
 Criterios:
+- Sigue la guía de estilo `docs/guia-de-estilo.md`: un solo acento amarillo, sin sombras,
+  un solo grosor de letra, y solo las variables CSS de `app/static/estilos.css`.
 - Es una app de finanzas: claridad primero. Animaciones suaves y con propósito.
 - Respeta `prefers-reduced-motion` para quien prefiere menos movimiento.
 - El dinero se muestra con el formato que ya da el backend (₲ 150.000); nunca lo calcules en la plantilla.
