@@ -697,3 +697,19 @@ def test_evolucion_colorea_el_balance_segun_su_signo(cliente_el_dia):
     assert '<td class="monto gasto">-₲ 100.000</td>' in html
     assert '<td class="monto ingreso">₲ 500.000</td>' in html
     assert '<td class="monto ">₲ 0</td>' in html                # mes vacío: sin color
+
+
+# ---------- Icono de la pestaña ----------
+
+def test_las_paginas_enlazan_el_icono(cliente):
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert '<link rel="icon" href="/static/icono.svg" type="image/svg+xml">' in html
+
+
+def test_el_icono_existe(cliente):
+    respuesta = cliente.get("/static/icono.svg")
+
+    assert respuesta.status_code == 200
+    assert "<svg" in respuesta.get_data(as_text=True)
+    respuesta.close()

@@ -263,3 +263,10 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Descartado: entrar a Gmail con Playwright (no sería automático, Google bloquea los
   navegadores automatizados y vería todo el buzón).
 - Para retomarlo hace falta un recibo de Bolt de ejemplo (con datos personales tapados).
+
+## 2026-12-07 — V3: icono de la pestaña ✅
+- `app/static/icono.svg`: cuadrado con el acento amarillo y el símbolo ₲ en tinta.
+  SVG (imagen hecha de texto): se ve nítido en cualquier tamaño y no necesita herramientas.
+- Enlazado en `base.html` (`<link rel="icon">`), así aparece en todas las páginas.
+- Quita el error 404 de `/favicon.ico` que aparecía en la consola del navegador.
+- Tests: 196 pasan.

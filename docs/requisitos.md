@@ -20,7 +20,8 @@
       recordatorio con botón para registrarlo con la fecha real y aviso si algún mes falta.
 - [x] Comparar meses (página Evolución): ingresos, gastos, balance y % de ahorro de los
       últimos 6 o 12 meses, con gráfico y promedio.
-- [ ] Ideas: importar CSV del banco, icono de la pestaña, gastos automáticos desde
+- [x] Icono de la pestaña.
+- [ ] Ideas: importar CSV del banco, gastos automáticos desde
       Gmail (recibos de Bolt; pospuesto, ver bitácora).
 
 ## Preguntas resueltas (2026-12-07)
