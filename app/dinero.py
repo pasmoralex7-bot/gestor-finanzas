@@ -32,9 +32,13 @@ def leer_monto(texto):
     return monto
 
 
+def separar_miles(monto):
+    """Pone puntos de miles a un entero, sin símbolo: 150000 → "150.000"."""
+    # f"{n:,}" pone comas de miles (150,000); las cambiamos por puntos.
+    return f"{monto:,}".replace(",", ".")
+
+
 def formatear_monto(monto):
     """Convierte un entero (150000) en texto para mostrar ("₲ 150.000")."""
-    # f"{n:,}" pone comas de miles (150,000); las cambiamos por puntos.
-    con_miles = f"{abs(monto):,}".replace(",", ".")
     signo = "-" if monto < 0 else ""
-    return f"{signo}₲ {con_miles}"
+    return f"{signo}₲ {separar_miles(abs(monto))}"

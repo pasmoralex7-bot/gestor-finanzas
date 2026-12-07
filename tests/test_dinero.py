@@ -1,6 +1,6 @@
 import pytest
 
-from app.dinero import formatear_monto, leer_monto
+from app.dinero import formatear_monto, leer_monto, separar_miles
 
 
 # --- leer_monto: convierte lo que escribe el usuario en un número entero ---
@@ -50,3 +50,14 @@ def test_leer_monto_invalido(texto):
 )
 def test_formatear_monto(monto, esperado):
     assert formatear_monto(monto) == esperado
+
+
+# --- separar_miles: el número con puntos, sin símbolo (para rellenar formularios) ---
+
+@pytest.mark.parametrize(
+    "monto, esperado",
+    [(500, "500"), (45000, "45.000"), (1250000, "1.250.000")],
+)
+def test_separar_miles(monto, esperado):
+    assert separar_miles(monto) == esperado
+    assert leer_monto(esperado) == monto  # lo que se muestra se puede volver a leer

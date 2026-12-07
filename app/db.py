@@ -86,3 +86,32 @@ def calcular_saldo(conexion):
         """
     ).fetchone()
     return fila[0]
+
+
+def obtener_movimiento(conexion, id_movimiento):
+    """Devuelve un movimiento por su id, o None si no existe."""
+    fila = conexion.execute(
+        "SELECT * FROM movimientos WHERE id = ?", (id_movimiento,)
+    ).fetchone()
+    return dict(fila) if fila else None
+
+
+def actualizar_movimiento(conexion, id_movimiento, tipo, monto, fecha, categoria, descripcion):
+    """Cambia los datos de un movimiento. Devuelve False si el id no existe."""
+    _validar(tipo, monto, fecha, categoria)
+    cursor = conexion.execute(
+        "UPDATE movimientos"
+        " SET tipo = ?, monto = ?, fecha = ?, categoria = ?, descripcion = ?"
+        " WHERE id = ?",
+        (tipo, monto, fecha, categoria.strip(), descripcion.strip(), id_movimiento),
+    )
+    conexion.commit()
+    # rowcount = cuántas filas cambió: 0 significa que no había ninguna con ese id.
+    return cursor.rowcount == 1
+
+
+def borrar_movimiento(conexion, id_movimiento):
+    """Elimina un movimiento. Devuelve False si el id no existe."""
+    cursor = conexion.execute("DELETE FROM movimientos WHERE id = ?", (id_movimiento,))
+    conexion.commit()
+    return cursor.rowcount == 1

@@ -11,8 +11,8 @@ Los requisitos están en `docs/requisitos.md`.
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
 
 ## Estado
-- Fase: desarrollo de la Versión 1.
-- Plan: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar.
+- Fase: **Versión 1 completa** (2026-12-07). Siguiente: elegir qué hacer de la Versión 2 (ver `docs/requisitos.md`).
+- Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
 
 ## Bitácora
 - `docs/bitacora.md` registra decisiones, avances y errores con su solución.

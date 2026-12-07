@@ -1,11 +1,14 @@
 import pytest
 
 from app.db import (
+    actualizar_movimiento,
     agregar_movimiento,
+    borrar_movimiento,
     calcular_saldo,
     conectar,
     crear_tablas,
     listar_movimientos,
+    obtener_movimiento,
 )
 
 
@@ -100,3 +103,59 @@ def test_saldo_resta_gastos_a_ingresos(conexion):
 def test_saldo_puede_ser_negativo(conexion):
     agregar_movimiento(conexion, "gasto", 75500, "2026-12-01", "Otros", "")
     assert calcular_saldo(conexion) == -75500
+
+
+# --- obtener, actualizar y borrar un movimiento ---
+
+def test_obtener_movimiento_por_id(conexion):
+    id_ = agregar_movimiento(conexion, "gasto", 45000, "2026-12-07", "Comida", "Almuerzo")
+
+    m = obtener_movimiento(conexion, id_)
+
+    assert m["id"] == id_
+    assert m["monto"] == 45000
+
+
+def test_obtener_movimiento_inexistente_devuelve_none(conexion):
+    assert obtener_movimiento(conexion, 999) is None
+
+
+def test_actualizar_movimiento(conexion):
+    id_ = agregar_movimiento(conexion, "gasto", 45000, "2026-12-07", "Comida", "Almuerzo")
+
+    encontrado = actualizar_movimiento(
+        conexion, id_, "ingreso", 60000, "2026-12-08", "Otros", "Corregido"
+    )
+
+    assert encontrado is True
+    m = obtener_movimiento(conexion, id_)
+    assert (m["tipo"], m["monto"], m["fecha"], m["categoria"], m["descripcion"]) == (
+        "ingreso", 60000, "2026-12-08", "Otros", "Corregido"
+    )
+
+
+def test_actualizar_con_datos_invalidos_no_cambia_nada(conexion):
+    id_ = agregar_movimiento(conexion, "gasto", 45000, "2026-12-07", "Comida", "Almuerzo")
+
+    with pytest.raises(ValueError):
+        actualizar_movimiento(conexion, id_, "gasto", -1, "2026-12-07", "Comida", "")
+
+    assert obtener_movimiento(conexion, id_)["monto"] == 45000
+
+
+def test_actualizar_inexistente_devuelve_false(conexion):
+    assert actualizar_movimiento(conexion, 999, "gasto", 1000, "2026-12-07", "Otros", "") is False
+
+
+def test_borrar_movimiento(conexion):
+    id_borrar = agregar_movimiento(conexion, "gasto", 1000, "2026-12-07", "Otros", "borrar")
+    agregar_movimiento(conexion, "gasto", 2000, "2026-12-07", "Otros", "queda")
+
+    assert borrar_movimiento(conexion, id_borrar) is True
+
+    restantes = [m["descripcion"] for m in listar_movimientos(conexion)]
+    assert restantes == ["queda"]
+
+
+def test_borrar_inexistente_devuelve_false(conexion):
+    assert borrar_movimiento(conexion, 999) is False

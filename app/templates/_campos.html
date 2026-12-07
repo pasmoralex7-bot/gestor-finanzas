@@ -1,0 +1,32 @@
+{# Campos del formulario de un movimiento. Los usan "nuevo" y "editar". #}
+{% if error %}
+  <p class="error">{{ error }}</p>
+{% endif %}
+
+<label>Tipo
+  <select name="tipo">
+    <option value="gasto" {{ 'selected' if formulario.get('tipo') == 'gasto' }}>Gasto</option>
+    <option value="ingreso" {{ 'selected' if formulario.get('tipo') == 'ingreso' }}>Ingreso</option>
+  </select>
+</label>
+
+<label>Monto (₲)
+  <input name="monto" inputmode="numeric" placeholder="150.000" required
+         value="{{ formulario.get('monto', '') }}">
+</label>
+
+<label>Fecha
+  <input name="fecha" type="date" required value="{{ formulario.get('fecha', '') }}">
+</label>
+
+<label>Categoría
+  <input name="categoria" list="categorias" required
+         value="{{ formulario.get('categoria', '') }}">
+  <datalist id="categorias">
+    {% for categoria in categorias %}<option value="{{ categoria }}">{% endfor %}
+  </datalist>
+</label>
+
+<label class="ancho">Descripción (opcional)
+  <input name="descripcion" value="{{ formulario.get('descripcion', '') }}">
+</label>

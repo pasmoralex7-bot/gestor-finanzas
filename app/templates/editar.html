@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block titulo %}Editar movimiento · Gestor de finanzas{% endblock %}
+
+{% block contenido %}
+  <section>
+    <h2>Editar movimiento</h2>
+    <form class="campos" method="post" action="{{ url_for('editar', id_movimiento=id_movimiento) }}">
+      {% include "_campos.html" %}
+      <div class="botones">
+        <button type="submit">Guardar cambios</button>
+        <a href="{{ url_for('inicio') }}">Cancelar</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

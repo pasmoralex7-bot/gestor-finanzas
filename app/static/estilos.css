@@ -30,8 +30,10 @@ h2 { margin-top: 0; font-size: 1.2rem; }
 .positivo strong, tr.ingreso .monto { color: #1a7f37; }
 .negativo strong, tr.gasto .monto { color: #c62828; }
 
+h1 a { color: inherit; text-decoration: none; }
+
 /* Formulario */
-form {
+form.campos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
@@ -40,12 +42,20 @@ form {
 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
 label.ancho { grid-column: span 2; }
 input, select, button { font: inherit; padding: 6px 8px; }
-button { background: #1f6feb; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+button { white-space: nowrap; background: #1f6feb; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
 button:hover { background: #1858c4; }
-.error { background: #fdecea; color: #c62828; padding: 8px 12px; border-radius: 6px; }
+.error {
+  grid-column: 1 / -1; /* ocupa todo el ancho del formulario */
+  background: #fdecea; color: #c62828; padding: 8px 12px; border-radius: 6px; margin: 0;
+}
+.botones { display: flex; gap: 12px; align-items: center; }
 
 /* Lista */
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
 .monto { text-align: right; white-space: nowrap; }
 .vacio { color: #666; }
+.acciones { white-space: nowrap; text-align: right; }
+.acciones form { display: inline; margin-left: 8px; }
+button.borrar { background: none; color: #c62828; padding: 0; text-decoration: underline; }
+button.borrar:hover { background: none; color: #8e1c1c; }

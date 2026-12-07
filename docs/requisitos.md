@@ -4,7 +4,7 @@
 - [x] Registrar un ingreso: cantidad, fecha, categoría, descripción.
 - [x] Registrar un gasto: cantidad, fecha, categoría, descripción.
 - [x] Ver la lista de movimientos.
-- [ ] Editar y borrar un movimiento.
+- [x] Editar y borrar un movimiento.
 - [x] Ver el saldo total (ingresos − gastos).
 - [x] Los datos se guardan y siguen ahí al cerrar la app.
 

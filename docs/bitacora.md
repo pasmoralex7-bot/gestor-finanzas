@@ -73,3 +73,23 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   Es inofensivo; no hay icono todavía.
 - La herramienta de navegador de Claude (Playwright) crea una carpeta `.playwright-mcp/`
   en el proyecto: se añadió al `.gitignore`.
+
+## 2026-12-07 — Paso 4: editar y borrar ✅ (Versión 1 completa)
+- En la lista, cada movimiento tiene "Editar" y "Borrar".
+- Editar: `/editar/<id>` muestra el formulario rellenado (el monto con puntos: "45.000").
+  Si hay un error, se muestra el mensaje y no se cambia nada.
+- Borrar: `/borrar/<id>` **solo con el botón** (POST), nunca visitando un enlace, y pide
+  confirmación en el navegador ("¿Borrar este movimiento?"). Cancelar no borra nada.
+- Un id que no existe responde 404 ("no encontrado").
+- Código:
+  - `app/db.py`: `obtener_movimiento`, `actualizar_movimiento`, `borrar_movimiento`.
+  - `app/dinero.py`: `separar_miles` (45000 → "45.000"), usada también por `formatear_monto`.
+  - `app/rutas.py`: `leer_formulario` la usan "nuevo" y "editar" (no se repite código).
+  - Plantillas: `base.html` (cabecera común), `_campos.html` (campos del formulario,
+    compartidos), `inicio.html`, `editar.html`.
+  - CSS: el diseño en cuadrícula ahora es solo para `form.campos`; si no, el pequeño
+    formulario del botón "Borrar" dentro de la tabla también se volvía cuadrícula.
+- Tests: 59 pasan. Probado en el navegador: editar, borrar con Cancelar y con Aceptar.
+- Problema: la herramienta de navegador guardó sus archivos en `proyectos\.playwright-mcp`
+  (la carpeta de arriba), porque se abrió cuando la sesión de VS Code estaba en `proyectos`.
+  **Solución:** se borró esa carpeta. Abrir siempre VS Code en la carpeta `gestor-finanzas`.
