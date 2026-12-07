@@ -1,0 +1,3 @@
+# Archivos que graphify no debe analizar
+# Chart.js: librería externa (no es código del proyecto)
+app/static/vendor/
