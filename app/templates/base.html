@@ -26,8 +26,12 @@
         <a class="boton-fantasma" href="{{ url_for('fijos') }}">Fijos</a>
         <a class="boton-fantasma" href="{{ url_for('evolucion') }}">Evolución</a>
         <a class="boton-fantasma" href="{{ url_for('presupuestos') }}">Presupuestos</a>
-        {# Oculto hasta que tema.js le pone el texto correcto ("Modo oscuro" / "Modo claro"). #}
-        <button type="button" class="boton-fantasma" id="cambiar-tema" hidden>Modo oscuro</button>
+        {# Interruptor del modo oscuro. Oculto hasta que tema.js marca su estado (aria-checked). #}
+        <button type="button" class="interruptor" id="cambiar-tema" role="switch"
+                aria-checked="false" hidden>
+          <span class="interruptor-texto">Modo oscuro</span>
+          <span class="interruptor-pista" aria-hidden="true"><span class="interruptor-bola"></span></span>
+        </button>
       </nav>
     </header>
     {% block contenido %}{% endblock %}

@@ -1,4 +1,4 @@
-// Botón "Modo oscuro" / "Modo claro" del menú.
+// Interruptor "Modo oscuro" del menú (encendido = oscuro).
 // El modo inicial lo pone un script pequeño en <head> (base.html), antes de dibujar la página.
 // La elección se guarda en el navegador (localStorage): no va al servidor ni a la base de datos.
 
@@ -7,10 +7,11 @@
   if (!boton) return;
   const raiz = document.documentElement;
 
+  // El estado del interruptor: aria-checked="true" = modo oscuro encendido.
+  // El CSS mueve la bolita según ese valor.
   function mostrar() {
     const oscuro = raiz.getAttribute("data-tema") === "oscuro";
-    boton.textContent = oscuro ? "Modo claro" : "Modo oscuro";
-    boton.setAttribute("aria-pressed", oscuro ? "true" : "false");
+    boton.setAttribute("aria-checked", oscuro ? "true" : "false");
   }
 
   boton.addEventListener("click", function () {

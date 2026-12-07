@@ -390,3 +390,11 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - `prefers-reduced-motion: reduce` apaga todo (la regla CSS existente y una comprobación en
   el script). Probado en el navegador simulando esa opción.
 - Tests: 213 pasan.
+
+## 2026-12-07 — Diseño: el modo oscuro como interruptor
+- Pedido del usuario: que el botón sea un interruptor. Ahora es "Modo oscuro" + una pista
+  con una bolita que se desliza (gris y a la izquierda = claro; azul y a la derecha = oscuro).
+- `role="switch"` con `aria-checked`: los lectores de pantalla lo anuncian como interruptor.
+  El CSS mueve la bolita según `aria-checked`; `tema.js` solo cambia ese valor.
+- Al pasar el ratón la pista se oscurece (sin sombra, como pide la guía de estilo).
+- Tests: 214 pasan. Probado en el navegador en los dos estados.

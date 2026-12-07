@@ -203,6 +203,44 @@ button.borrar:hover { background: var(--hueso); border-color: transparent; }
 
 .botones { display: flex; gap: 12px; align-items: center; }
 
+/* Interruptor "Modo oscuro" del menú: una pista con una bolita que se desliza.
+   Apagado (modo claro): pista gris, bolita a la izquierda.
+   Encendido (modo oscuro): pista azul (el acento = estado activo), bolita a la derecha. */
+button.interruptor,
+button.interruptor:hover {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 8px;
+  color: var(--tinta);
+  background: transparent;
+  border: 1px solid transparent;
+  transform: none;
+}
+.interruptor-pista {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--humo);
+  transition: background-color var(--transicion);
+}
+.interruptor-bola {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.25s ease-out;
+}
+.interruptor[aria-checked="true"] .interruptor-pista { background: var(--acento); }
+.interruptor[aria-checked="true"] .interruptor-bola { transform: translateX(18px); }
+.interruptor:hover .interruptor-pista { background: var(--ceniza); }
+.interruptor[aria-checked="true"]:hover .interruptor-pista { background: var(--acento-hover); }
+
 /* .aviso: el mensaje de "Superaste el presupuesto..." arriba de la página */
 .error, .aviso {
   grid-column: 1 / -1; /* ocupa todo el ancho del formulario */

@@ -983,3 +983,11 @@ def test_el_script_de_animaciones_respeta_sin_movimiento(cliente):
 
     assert respuesta.status_code == 200
     assert "prefers-reduced-motion: reduce" in js
+
+
+def test_el_modo_oscuro_es_un_interruptor(cliente):
+    html = cliente.get("/").get_data(as_text=True)
+
+    # role="switch": los lectores de pantalla lo anuncian como interruptor (activado/desactivado).
+    assert 'role="switch"' in html
+    assert 'class="interruptor-pista"' in html

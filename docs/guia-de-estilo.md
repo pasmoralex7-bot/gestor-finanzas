@@ -73,7 +73,8 @@ No añadir más colores.
 - Respetar `prefers-reduced-motion`: sin transiciones ni animaciones para quien lo pida.
 
 ## Modo oscuro
-- Botón "Modo oscuro" / "Modo claro" en el menú; la elección se guarda en el navegador.
+- Interruptor "Modo oscuro" en el menú (pista gris → azul, bolita que se desliza);
+  la elección se guarda en el navegador.
 - `:root[data-tema="oscuro"]` redefine las mismas variables (tinta clara; papel `#1c1c1c`,
   hueso `#121212`, obsidiana `#2a2a2a`; ingreso `#6fcf8a`, gasto `#ff8a80`).
 - El panel del saldo usa `--panel-texto` / `--panel-suave`, que no cambian con el modo.
