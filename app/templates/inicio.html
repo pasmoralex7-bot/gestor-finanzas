@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestor de finanzas</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+  <main>
+    <h1>Gestor de finanzas</h1>
+
+    <section class="saldo {{ 'negativo' if saldo < 0 else 'positivo' }}">
+      <span>Saldo total</span>
+      <strong>{{ saldo | guaranies }}</strong>
+    </section>
+
+    <section>
+      <h2>Nuevo movimiento</h2>
+
+      {% if error %}
+        <p class="error">{{ error }}</p>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('nuevo') }}">
+        <label>Tipo
+          <select name="tipo">
+            <option value="gasto" {{ 'selected' if formulario.get('tipo') == 'gasto' }}>Gasto</option>
+            <option value="ingreso" {{ 'selected' if formulario.get('tipo') == 'ingreso' }}>Ingreso</option>
+          </select>
+        </label>
+
+        <label>Monto (₲)
+          <input name="monto" inputmode="numeric" placeholder="150.000" required
+                 value="{{ formulario.get('monto', '') }}">
+        </label>
+
+        <label>Fecha
+          <input name="fecha" type="date" required value="{{ formulario.get('fecha', '') }}">
+        </label>
+
+        <label>Categoría
+          <input name="categoria" list="categorias" required
+                 value="{{ formulario.get('categoria', '') }}">
+          <datalist id="categorias">
+            {% for categoria in categorias %}<option value="{{ categoria }}">{% endfor %}
+          </datalist>
+        </label>
+
+        <label class="ancho">Descripción (opcional)
+          <input name="descripcion" value="{{ formulario.get('descripcion', '') }}">
+        </label>
+
+        <button type="submit">Guardar</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Movimientos</h2>
+      {% if movimientos %}
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th class="monto">Monto</th></tr>
+          </thead>
+          <tbody>
+            {% for m in movimientos %}
+              <tr class="{{ m.tipo }}">
+                <td>{{ m.fecha }}</td>
+                <td>{{ m.categoria }}</td>
+                <td>{{ m.descripcion }}</td>
+                <td class="monto">{{ (m.monto if m.tipo == 'ingreso' else -m.monto) | guaranies }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="vacio">Todavía no hay movimientos. Registra el primero con el formulario.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

@@ -1,6 +1,12 @@
 import pytest
 
-from app.db import agregar_movimiento, conectar, crear_tablas, listar_movimientos
+from app.db import (
+    agregar_movimiento,
+    calcular_saldo,
+    conectar,
+    crear_tablas,
+    listar_movimientos,
+)
 
 
 @pytest.fixture
@@ -72,3 +78,25 @@ def test_agregar_rechaza_datos_invalidos(conexion, tipo, monto, fecha):
     with pytest.raises(ValueError):
         agregar_movimiento(conexion, tipo, monto, fecha, "Otros", "")
     assert listar_movimientos(conexion) == []
+
+
+# --- calcular_saldo: ingresos menos gastos ---
+
+def test_saldo_de_base_vacia_es_cero(conexion):
+    assert calcular_saldo(conexion) == 0
+
+
+def test_saldo_resta_gastos_a_ingresos(conexion):
+    agregar_movimiento(conexion, "ingreso", 5000000, "2026-12-01", "Sueldo", "")
+    agregar_movimiento(conexion, "gasto", 45000, "2026-12-02", "Comida", "")
+    agregar_movimiento(conexion, "gasto", 300000, "2026-12-03", "Transporte", "")
+
+    saldo = calcular_saldo(conexion)
+
+    assert saldo == 4655000
+    assert isinstance(saldo, int)
+
+
+def test_saldo_puede_ser_negativo(conexion):
+    agregar_movimiento(conexion, "gasto", 75500, "2026-12-01", "Otros", "")
+    assert calcular_saldo(conexion) == -75500

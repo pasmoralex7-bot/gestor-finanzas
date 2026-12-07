@@ -27,3 +27,6 @@ Thumbs.db
 
 # Grafo de Graphify (se regenera con /graphify .)
 graphify-out/
+
+# Archivos temporales de la herramienta de navegador (Playwright)
+.playwright-mcp/

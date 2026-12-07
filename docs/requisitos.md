@@ -1,12 +1,12 @@
 # Requisitos: Gestor de finanzas personales
 
 ## Versión 1 (mínimo funcional)
-- [ ] Registrar un ingreso: cantidad, fecha, categoría, descripción.
-- [ ] Registrar un gasto: cantidad, fecha, categoría, descripción.
-- [ ] Ver la lista de movimientos.
+- [x] Registrar un ingreso: cantidad, fecha, categoría, descripción.
+- [x] Registrar un gasto: cantidad, fecha, categoría, descripción.
+- [x] Ver la lista de movimientos.
 - [ ] Editar y borrar un movimiento.
-- [ ] Ver el saldo total (ingresos − gastos).
-- [ ] Los datos se guardan y siguen ahí al cerrar la app.
+- [x] Ver el saldo total (ingresos − gastos).
+- [x] Los datos se guardan y siguen ahí al cerrar la app.
 
 ## Versión 2 (ideas para después)
 - [ ] Filtrar por mes y por categoría.
@@ -15,7 +15,7 @@
 - [ ] Presupuestos por categoría con aviso al superarlos.
 - [ ] Exportar a Excel/CSV.
 
-## Preguntas abiertas
-- ¿App web, de escritorio o de terminal?
-- ¿Una o varias monedas?
-- ¿Solo para mí o con varios usuarios?
+## Preguntas resueltas (2026-12-07)
+- ¿App web, de escritorio o de terminal? → **Web local.**
+- ¿Una o varias monedas? → **Una: guaraníes (₲).**
+- ¿Solo para mí o con varios usuarios? → **Solo para mí.**

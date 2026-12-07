@@ -54,3 +54,22 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Tests: 29 pasan (`tests/test_dinero.py`, `tests/test_db.py`, `tests/test_app.py`).
   Los tests usan una base de datos temporal: nunca tocan los datos reales.
 - Pendiente para el paso 3: conectar la base de datos a la web (archivo real en `datos/finanzas.sqlite`).
+
+## 2026-12-07 — Paso 3: registrar, listar y saldo ✅
+- Una sola página (`/`) con: saldo total, formulario "Nuevo movimiento" y lista de movimientos.
+- Archivos nuevos:
+  - `app/rutas.py`: las páginas. `/` muestra todo; `/nuevo` recibe el formulario.
+  - `app/templates/inicio.html`: el HTML. `app/static/estilos.css`: los estilos.
+- `app/__init__.py`: la base de datos real es `datos/finanzas.sqlite` (se crea sola al arrancar).
+  Los tests pasan otra ruta con `create_app({"BASE_DE_DATOS": ...})` para no tocar los datos reales.
+- `app/db.py`: nueva función `calcular_saldo`; la categoría ahora es obligatoria.
+- Decisiones:
+  - Tras guardar, se **redirige** a `/`. Así, recargar con F5 no duplica el movimiento.
+  - Si hay un error, se muestra el mensaje y **se conserva lo escrito** en el formulario.
+  - En la lista, los gastos se muestran en rojo con signo negativo; los ingresos en verde.
+  - La categoría es texto libre, con sugerencias (Sueldo, Comida, Transporte...).
+- Tests: 40 pasan. Además se probó en un navegador real (con una base de datos de prueba aparte).
+- Nota: en la consola del navegador aparece un 404 de `favicon.ico` (el icono de la pestaña).
+  Es inofensivo; no hay icono todavía.
+- La herramienta de navegador de Claude (Playwright) crea una carpeta `.playwright-mcp/`
+  en el proyecto: se añadió al `.gitignore`.

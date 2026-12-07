@@ -36,7 +36,7 @@ def crear_tablas(conexion):
     conexion.commit()
 
 
-def _validar(tipo, monto, fecha):
+def _validar(tipo, monto, fecha, categoria):
     """Lanza ValueError con un mensaje claro si algún dato no es válido."""
     if tipo not in TIPOS_VALIDOS:
         raise ValueError(f"Tipo no válido: {tipo!r}. Debe ser 'ingreso' o 'gasto'.")
@@ -52,10 +52,13 @@ def _validar(tipo, monto, fecha):
     if not es_iso:
         raise ValueError(f"Fecha no válida: {fecha!r}. Formato: AAAA-MM-DD.")
 
+    if not categoria.strip():
+        raise ValueError("La categoría es obligatoria.")
+
 
 def agregar_movimiento(conexion, tipo, monto, fecha, categoria, descripcion):
     """Guarda un movimiento nuevo y devuelve su id."""
-    _validar(tipo, monto, fecha)
+    _validar(tipo, monto, fecha, categoria)
     cursor = conexion.execute(
         "INSERT INTO movimientos (tipo, monto, fecha, categoria, descripcion)"
         " VALUES (?, ?, ?, ?, ?)",
@@ -71,3 +74,15 @@ def listar_movimientos(conexion):
         "SELECT * FROM movimientos ORDER BY fecha DESC, id DESC"
     ).fetchall()
     return [dict(fila) for fila in filas]
+
+
+def calcular_saldo(conexion):
+    """Devuelve el saldo total: suma de ingresos menos suma de gastos."""
+    # COALESCE(..., 0) hace que con la tabla vacía el resultado sea 0 y no "nada".
+    fila = conexion.execute(
+        """
+        SELECT COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN monto ELSE -monto END), 0)
+        FROM movimientos
+        """
+    ).fetchone()
+    return fila[0]
