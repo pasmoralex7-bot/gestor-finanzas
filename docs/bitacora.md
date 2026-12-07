@@ -232,3 +232,34 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Tests: 171 pasan. Probado en el navegador con una base de prueba vacía (crear fijo,
   tarjeta "Atrasado", registrar con otra fecha → tarjeta y aviso desaparecen).
 - Se creó el fijo **Sueldo** en la base de datos real del usuario (desde diciembre de 2026).
+
+## 2026-12-07 — V3: Evolución (comparar meses)
+- Página nueva **/evolucion** (menú "Evolución"): gráfico de barras de ingresos (verde) y
+  gastos (rojo) por mes, y tabla con ingresos, gastos, balance, % de ahorro y promedio.
+- Selector de **6 o 12 meses** (por defecto 6; cualquier otro valor en la dirección → 6).
+  Los meses sin movimientos aparecen con ₲ 0; cada mes enlaza a sus movimientos.
+- **Promedio:** solo cuenta los meses con movimientos. Motivo: la app se empezó a usar en
+  diciembre de 2026 y los meses vacíos anteriores bajarían el promedio sin motivo real.
+- **% de ahorro** = balance × 100 ÷ ingresos, entero y cortado hacia cero (33,3 % → 33;
+  -33,3 % → -33). Sin ingresos se muestra "—" (no se puede dividir por cero).
+- Balance en verde si es positivo, rojo si es negativo y neutro si es cero.
+- Código:
+  - `app/evolucion.py` (nuevo, lógica pura): `ultimos_meses`, `porcentaje_ahorro`,
+    `armar_filas`, `promedio`.
+  - `app/db.py`: `totales_por_mes(desde, hasta)` (una consulta con GROUP BY por mes).
+  - `app/rutas.py`: ruta `/evolucion` y `mes_corto` ("dic 2026", para el gráfico).
+  - `app/templates/evolucion.html`, `app/static/graficos-evolucion.js`, estilos en `estilos.css`.
+- Cambio respecto al plan: `nombre_mes` y `meses_entre` no se movieron a un archivo nuevo
+  (no hacía falta; se importan desde donde estaban).
+- Tests: 194 pasan. Probado en el navegador con una base de prueba de 4 meses.
+- Nota de prueba: la primera captura del gráfico salió con las barras amontonadas a la
+  izquierda; no era un error, sino la animación de Chart.js a medio camino.
+
+## 2026-12-07 — Idea pospuesta: gastos automáticos desde Gmail (Bolt)
+- El banco no envía avisos por correo; sí **Bolt** (recibos de viajes).
+- Plan acordado para más adelante: API oficial de Gmail con permiso de solo lectura,
+  botón "Buscar gastos en Gmail", lista "Por revisar" antes de guardar, categoría
+  Transporte, sin duplicados (recordar el id de cada correo). La llave de Google en `datos/`.
+- Descartado: entrar a Gmail con Playwright (no sería automático, Google bloquea los
+  navegadores automatizados y vería todo el buzón).
+- Para retomarlo hace falta un recibo de Bolt de ejemplo (con datos personales tapados).

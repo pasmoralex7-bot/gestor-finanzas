@@ -261,6 +261,20 @@ form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los 
 .en-linea-etiqueta { flex-direction: row; align-items: center; gap: 8px; }
 .aviso a { color: inherit; }
 
+/* ---------- Evolución (comparar meses) ---------- */
+
+.evolucion-cabecera { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: baseline; }
+.selector { display: flex; gap: 4px; }
+/* La opción elegida (6 o 12 meses) es un "estado activo": lleva el acento. */
+.selector [aria-current="page"] { background: var(--acento); }
+.evolucion .grafico-lienzo { height: 280px; }
+.evolucion td a { color: inherit; }
+.evolucion td.ingreso { color: var(--ingreso); }
+.evolucion td.gasto { color: var(--gasto); }
+.evolucion tfoot td { border-bottom: none; color: var(--ceniza); }
+.evolucion tfoot td.ingreso { color: var(--ingreso); }
+.evolucion tfoot td.gasto { color: var(--gasto); }
+
 /* Página de presupuestos */
 .nota { margin: -8px 0 16px; color: var(--ceniza); }
 form.en-linea { display: flex; gap: 8px; align-items: center; }

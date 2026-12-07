@@ -355,3 +355,28 @@ def meses_registrados(conexion, tipo, categoria):
         (tipo, categoria),
     ).fetchall()
     return {fila[0] for fila in filas}
+
+
+def totales_por_mes(conexion, desde, hasta):
+    """Ingresos y gastos de cada mes entre `desde` y `hasta` ("AAAA-MM", incluidos).
+
+    Devuelve {"2026-12": {"ingresos": ..., "gastos": ...}, ...}.
+    Los meses sin movimientos no aparecen (quien la usa los completa con cero).
+    """
+    for mes in (desde, hasta):
+        if not es_mes_valido(mes):
+            raise ValueError(f"Mes no válido: {mes!r}. Formato: AAAA-MM.")
+    filas = conexion.execute(
+        """
+        SELECT
+            substr(fecha, 1, 7) AS mes,
+            COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN monto END), 0) AS ingresos,
+            COALESCE(SUM(CASE WHEN tipo = 'gasto'   THEN monto END), 0) AS gastos
+        FROM movimientos
+        WHERE substr(fecha, 1, 7) BETWEEN ? AND ?
+        GROUP BY mes
+        ORDER BY mes
+        """,
+        (desde, hasta),
+    ).fetchall()
+    return {fila["mes"]: {"ingresos": fila["ingresos"], "gastos": fila["gastos"]} for fila in filas}

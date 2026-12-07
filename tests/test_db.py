@@ -22,6 +22,7 @@ from app.db import (
     obtener_movimiento,
     presupuestos_con_gasto,
     resumir,
+    totales_por_mes,
 )
 
 
@@ -410,3 +411,24 @@ def test_meses_registrados_por_tipo_y_categoria(conexion):
     agregar_movimiento(conexion, "ingreso", 500000, "2027-03-01", "Otros", "")  # otra categoría
 
     assert meses_registrados(conexion, "ingreso", "Sueldo") == {"2026-12", "2027-01"}
+
+
+# ---------- Evolución: totales de cada mes ----------
+
+def test_totales_por_mes(con_datos):
+    totales = totales_por_mes(con_datos, "2026-11", "2026-12")
+
+    assert totales == {
+        "2026-11": {"ingresos": 5000000, "gastos": 300000},
+        "2026-12": {"ingresos": 5000000, "gastos": 65000},
+    }
+
+
+def test_totales_por_mes_respeta_el_rango(con_datos):
+    assert list(totales_por_mes(con_datos, "2026-12", "2027-03")) == ["2026-12"]
+    assert totales_por_mes(con_datos, "2027-01", "2027-03") == {}
+
+
+def test_totales_por_mes_rechaza_meses_invalidos(conexion):
+    with pytest.raises(ValueError, match="Mes no válido"):
+        totales_por_mes(conexion, "2026-13", "2026-12")

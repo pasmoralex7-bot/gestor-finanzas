@@ -35,8 +35,10 @@ from app.db import (
     obtener_movimiento,
     presupuestos_con_gasto,
     resumir,
+    totales_por_mes,
 )
 from app.dinero import formatear_monto, leer_monto, separar_miles
+from app.evolucion import armar_filas, promedio, ultimos_meses
 from app.exportar import generar_csv
 from app.fijos import estado_del_mes, fecha_sugerida, meses_faltantes
 from app.presupuestos import evaluar
@@ -57,6 +59,12 @@ def nombre_mes(mes):
     """ "2026-12" → "diciembre de 2026" """
     anio, numero = mes.split("-")
     return f"{MESES[int(numero) - 1]} de {anio}"
+
+
+def mes_corto(mes):
+    """ "2026-12" → "dic 2026" (para las etiquetas del gráfico, donde hay poco espacio)."""
+    anio, numero = mes.split("-")
+    return f"{MESES[int(numero) - 1][:3]} {anio}"
 
 
 def hoy():
@@ -395,6 +403,36 @@ def registrar_rutas(app):
         except ValueError as error:
             return mostrar_inicio(error=str(error), codigo=400)
         return ir_al_mes_de(fecha)
+
+    # ---------- Evolución (comparar meses) ----------
+
+    @app.route("/evolucion")
+    def evolucion():
+        # Solo dos opciones: 6 o 12 meses. Cualquier otro valor → 6.
+        cantidad = 12 if request.args.get("meses") == "12" else 6
+        meses = ultimos_meses(hoy(), cantidad)
+        totales = totales_por_mes(obtener_conexion(), meses[0], meses[-1])
+        filas = armar_filas(totales, meses)
+        # Datos para el gráfico, con el dinero ya escrito en guaraníes.
+        grafico = [
+            {
+                "mes": mes_corto(fila["mes"]),
+                "ingresos": fila["ingresos"],
+                "gastos": fila["gastos"],
+                "texto_ingresos": formatear_monto(fila["ingresos"]),
+                "texto_gastos": formatear_monto(fila["gastos"]),
+            }
+            for fila in filas
+        ]
+        return render_template(
+            "evolucion.html",
+            cantidad=cantidad,
+            filas=filas,
+            promedio=promedio(filas),
+            grafico=grafico,
+            hay_datos=bool(totales),
+            nombre_mes=nombre_mes,
+        )
 
     # ---------- Presupuestos ----------
 

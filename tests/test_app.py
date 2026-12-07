@@ -613,3 +613,87 @@ def test_el_mes_actual_por_defecto_usa_hoy(cliente_el_dia):
     cliente = cliente_el_dia(date(2027, 1, 15))
 
     assert "Movimientos de enero de 2027" in cliente.get("/").get_data(as_text=True)
+
+
+# ---------- Evolución (comparar meses) ----------
+
+def test_evolucion_muestra_los_ultimos_6_meses(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    registrar(cliente, tipo="ingreso", monto="3.000.000", categoria="Sueldo", fecha="2026-12-03")
+    registrar(cliente, monto="1.000.000", fecha="2026-12-05")
+
+    html = cliente.get("/evolucion").get_data(as_text=True)
+
+    assert "julio de 2026" in html
+    assert "diciembre de 2026" in html
+    assert "junio de 2026" not in html       # 7 meses atrás: fuera
+    assert "₲ 3.000.000" in html
+    assert "₲ 2.000.000" in html             # balance de diciembre
+    assert "66 %" in html                    # % de ahorro
+    assert 'id="datos-evolucion"' in html    # datos del gráfico
+
+
+def test_evolucion_12_meses(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+
+    html = cliente.get("/evolucion?meses=12").get_data(as_text=True)
+
+    assert "enero de 2026" in html
+    assert "diciembre de 2025" not in html
+
+
+def test_evolucion_cantidad_invalida_usa_6(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+
+    respuesta = cliente.get("/evolucion?meses=abc")
+
+    assert respuesta.status_code == 200
+    html = respuesta.get_data(as_text=True)
+    assert "julio de 2026" in html
+    assert "junio de 2026" not in html
+
+
+def test_evolucion_cada_mes_enlaza_a_sus_movimientos(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+
+    html = cliente.get("/evolucion").get_data(as_text=True)
+
+    assert 'href="/?mes=2026-12"' in html
+
+
+def test_evolucion_promedio_ignora_meses_vacios(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    registrar(cliente, monto="100.000", fecha="2026-11-10")
+    registrar(cliente, monto="300.000", fecha="2026-12-10")
+
+    html = cliente.get("/evolucion").get_data(as_text=True)
+
+    assert "Promedio" in html
+    assert "₲ 200.000" in html               # (100.000 + 300.000) / 2 meses con datos
+
+
+def test_evolucion_sin_movimientos_avisa(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+
+    html = cliente.get("/evolucion").get_data(as_text=True)
+
+    assert "Todavía no hay movimientos" in html
+    assert 'id="datos-evolucion"' not in html
+
+
+def test_menu_enlaza_a_evolucion(cliente):
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert 'href="/evolucion"' in html
+
+
+def test_evolucion_colorea_el_balance_segun_su_signo(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    registrar(cliente, monto="100.000", fecha="2026-11-10")      # noviembre: balance negativo
+    registrar(cliente, tipo="ingreso", monto="500.000", categoria="Sueldo", fecha="2026-12-03")
+
+    html = cliente.get("/evolucion").get_data(as_text=True)
+
+    assert '<td class="monto gasto">-₲ 100.000</td>' in html
+    assert '<td class="monto ingreso">₲ 500.000</td>' in html
+    assert '<td class="monto ">₲ 0</td>' in html                # mes vacío: sin color

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block titulo %}Evolución · Gestor de finanzas{% endblock %}
+
+{# Un monto con su color: verde si es positivo, rojo si es negativo, neutro si es cero. #}
+{% macro balance(monto) -%}
+  <td class="monto {{ 'gasto' if monto < 0 else 'ingreso' if monto > 0 }}">{{ monto | guaranies }}</td>
+{%- endmacro %}
+
+{% macro ahorro(porcentaje) -%}
+  <td class="monto">{{ '—' if porcentaje is none else porcentaje ~ ' %' }}</td>
+{%- endmacro %}
+
+{% block contenido %}
+  <section class="evolucion">
+    <div class="evolucion-cabecera">
+      <h2>Evolución</h2>
+      <nav class="selector" aria-label="Cantidad de meses">
+        {% for opcion in (6, 12) %}
+          <a class="boton-fantasma" href="{{ url_for('evolucion', meses=opcion) }}"
+             {% if opcion == cantidad %}aria-current="page"{% endif %}>{{ opcion }} meses</a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    {% if hay_datos %}
+      <figure class="grafico">
+        <figcaption class="etiqueta">Ingresos y gastos por mes</figcaption>
+        <div class="grafico-lienzo">
+          <canvas id="grafico-evolucion" role="img"
+                  aria-label="Ingresos y gastos de los últimos {{ cantidad }} meses (detalle en la tabla)"></canvas>
+        </div>
+      </figure>
+      {# Los datos viajan como JSON dentro de la página; graficos-evolucion.js los lee y dibuja. #}
+      <script type="application/json" id="datos-evolucion">{{ grafico | tojson }}</script>
+      <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+      <script src="{{ url_for('static', filename='graficos-evolucion.js') }}"></script>
+    {% else %}
+      <p class="vacio">Todavía no hay movimientos en estos meses.</p>
+    {% endif %}
+
+    <table>
+      <thead>
+        <tr>
+          <th>Mes</th>
+          <th class="monto">Ingresos</th>
+          <th class="monto">Gastos</th>
+          <th class="monto">Balance</th>
+          <th class="monto">Ahorro</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+          <tr>
+            <td><a href="{{ url_for('inicio', mes=fila.mes) }}">{{ nombre_mes(fila.mes) }}</a></td>
+            <td class="monto">{{ fila.ingresos | guaranies }}</td>
+            <td class="monto">{{ fila.gastos | guaranies }}</td>
+            {{ balance(fila.balance) }}
+            {{ ahorro(fila.ahorro) }}
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% if promedio %}
+        <tfoot>
+          <tr>
+            <td>Promedio <span class="nota-dias">(meses con movimientos)</span></td>
+            <td class="monto">{{ promedio.ingresos | guaranies }}</td>
+            <td class="monto">{{ promedio.gastos | guaranies }}</td>
+            {{ balance(promedio.balance) }}
+            {{ ahorro(promedio.ahorro) }}
+          </tr>
+        </tfoot>
+      {% endif %}
+    </table>
+  </section>
+{% endblock %}

@@ -18,7 +18,10 @@
 ## Versión 3 (en curso)
 - [x] Movimientos fijos (ej. sueldo de ₲ 3.000.000, cobrado normalmente del 2 al 5):
       recordatorio con botón para registrarlo con la fecha real y aviso si algún mes falta.
-- [ ] Ideas: importar CSV del banco, comparar meses, icono de la pestaña.
+- [x] Comparar meses (página Evolución): ingresos, gastos, balance y % de ahorro de los
+      últimos 6 o 12 meses, con gráfico y promedio.
+- [ ] Ideas: importar CSV del banco, icono de la pestaña, gastos automáticos desde
+      Gmail (recibos de Bolt; pospuesto, ver bitácora).
 
 ## Preguntas resueltas (2026-12-07)
 - ¿App web, de escritorio o de terminal? → **Web local.**
