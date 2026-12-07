@@ -157,3 +157,26 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   - `app/static/graficos.js`: dibuja el gráfico; lee los colores de las variables CSS
     (sigue la guía de estilo) y no anima si el sistema pide "reducir movimiento".
 - Tests: 88 pasan (los tests leen el JSON de la página; el dibujo se revisó en el navegador).
+
+## 2026-12-07 — Versión 2: presupuestos por categoría con aviso ✅
+- Página nueva **/presupuestos** (enlace "Presupuestos" en la cabecera): crear, cambiar
+  (se vuelve a guardar la misma categoría) y quitar un límite mensual por categoría.
+- Decisiones del usuario: **el mismo presupuesto vale para todos los meses**;
+  "cerca del límite" desde el **80 %**.
+- En la página principal, al mirar un mes: bloque "Presupuestos del mes" con barra de
+  progreso y texto "Te quedan ₲ X" / "Te pasaste por ₲ X". Estados: bien, cerca (marca
+  "Cerca del límite"), superado (barra y texto en rojo apagado). Con "Todos los meses" no
+  aparece. Si se supera alguno, aviso arriba: "Superaste el presupuesto de ... en <mes>".
+- Código:
+  - `app/presupuestos.py` (nuevo): `evaluar(categoria, presupuesto, gastado)` y
+    `UMBRAL_CERCA = 80`. Lógica pura y **solo enteros** (porcentaje con `//`).
+  - `app/db.py`: tabla `presupuestos` (categoria PRIMARY KEY, monto INTEGER > 0, STRICT),
+    se crea sola al arrancar sin tocar los movimientos. Funciones `guardar_presupuesto`
+    (inserta o actualiza con ON CONFLICT), `listar_presupuestos`, `borrar_presupuesto`,
+    `presupuestos_con_gasto` (LEFT JOIN: incluye presupuestos con 0 gastado).
+  - `app/rutas.py`: `/presupuestos` (GET/POST) y `/presupuestos/borrar` (POST; la categoría
+    va en el formulario porque puede tener espacios).
+  - Plantillas: `presupuestos.html` (nueva), menú en `base.html`, bloque y aviso en `inicio.html`.
+- Cuidado aprendido: no meter textos del usuario dentro de `onsubmit="confirm('...')"`;
+  un nombre con apóstrofo (d'Ana) rompería el JavaScript. Se usa un texto fijo.
+- Tests: 118 pasan. Probado en el navegador (los tres estados y el aviso).

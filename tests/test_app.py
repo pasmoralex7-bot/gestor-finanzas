@@ -325,3 +325,91 @@ def test_la_libreria_chartjs_esta_en_el_proyecto(cliente):
     respuesta = cliente.get("/static/vendor/chart.umd.min.js")
     assert respuesta.status_code == 200
     respuesta.close()
+
+
+# --- presupuestos (Versión 2) ---
+
+def guardar_presupuesto_web(cliente, categoria, monto):
+    return cliente.post(
+        "/presupuestos", data={"categoria": categoria, "monto": monto}, follow_redirects=True
+    )
+
+
+def test_pagina_presupuestos_responde(cliente):
+    respuesta = cliente.get("/presupuestos")
+
+    assert respuesta.status_code == 200
+    assert "Todavía no hay presupuestos" in respuesta.get_data(as_text=True)
+
+
+def test_la_pagina_principal_enlaza_a_presupuestos(cliente):
+    assert "/presupuestos" in cliente.get("/").get_data(as_text=True)
+
+
+def test_guardar_presupuesto_desde_la_web(cliente):
+    html = guardar_presupuesto_web(cliente, "Comida", "800.000").get_data(as_text=True)
+
+    assert "Comida" in html
+    assert 'value="800.000"' in html  # el monto queda en el campo para poder cambiarlo
+
+
+def test_guardar_presupuesto_invalido_muestra_error(cliente):
+    respuesta = cliente.post("/presupuestos", data={"categoria": "Comida", "monto": "abc"})
+
+    assert respuesta.status_code == 400
+    assert "Importe no válido" in respuesta.get_data(as_text=True)
+
+
+def test_borrar_presupuesto_desde_la_web(cliente):
+    guardar_presupuesto_web(cliente, "Comida", "800.000")
+
+    respuesta = cliente.post(
+        "/presupuestos/borrar", data={"categoria": "Comida"}, follow_redirects=True
+    )
+
+    assert "Todavía no hay presupuestos" in respuesta.get_data(as_text=True)
+
+
+def test_borrar_presupuesto_inexistente_da_404(cliente):
+    respuesta = cliente.post("/presupuestos/borrar", data={"categoria": "Nada"})
+    assert respuesta.status_code == 404
+
+
+def test_inicio_muestra_estado_de_presupuestos_del_mes(cliente):
+    guardar_presupuesto_web(cliente, "Comida", "100.000")
+    registrar(cliente, monto="45.000", fecha="2026-12-02", categoria="Comida")
+
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    assert "Presupuestos del mes" in html
+    assert "Te quedan ₲ 55.000" in html
+
+
+def test_presupuesto_superado_muestra_aviso(cliente):
+    guardar_presupuesto_web(cliente, "Comida", "100.000")
+    registrar(cliente, monto="145.000", fecha="2026-12-02", categoria="Comida")
+
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    assert "Te pasaste por ₲ 45.000" in html
+    assert "Superaste el presupuesto de Comida" in html  # aviso arriba de todo
+
+
+def test_presupuesto_cerca_del_limite(cliente):
+    guardar_presupuesto_web(cliente, "Ocio", "100.000")
+    registrar(cliente, monto="85.000", fecha="2026-12-02", categoria="Ocio")
+
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    assert "Cerca del límite" in html
+    assert "Superaste" not in html
+
+
+def test_con_todos_los_meses_no_hay_bloque_de_presupuestos(cliente):
+    guardar_presupuesto_web(cliente, "Comida", "100.000")
+    registrar(cliente, monto="145.000", fecha="2026-12-02", categoria="Comida")
+
+    html = cliente.get("/?mes=").get_data(as_text=True)
+
+    assert "Presupuestos del mes" not in html
+    assert "Superaste" not in html

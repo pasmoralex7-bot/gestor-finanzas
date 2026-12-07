@@ -14,7 +14,7 @@ Los requisitos están en `docs/requisitos.md`.
 ## Estado
 - Fase: **Versión 2 en curso**. Versión 1 completa (2026-12-07).
 - Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
-- V2: filtros por mes/categoría + resumen ✅ · gráfico de gastos (Chart.js) ✅ · pendientes: presupuestos, exportar (ver `docs/requisitos.md`).
+- V2: filtros por mes/categoría + resumen ✅ · gráfico de gastos (Chart.js) ✅ · presupuestos con aviso ✅ · pendiente: exportar (ver `docs/requisitos.md`).
 
 ## Diseño
 - Todo cambio visual sigue `docs/guia-de-estilo.md` (estilo editorial, acento amarillo `#e4f222`

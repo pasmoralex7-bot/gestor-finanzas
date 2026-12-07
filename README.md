@@ -6,7 +6,7 @@ Aplicación web local para registrar ingresos y gastos personales en guaraníes 
 - Bitácora (decisiones, avances y errores): [docs/bitacora.md](docs/bitacora.md)
 - Estado: Versión 1 completa (registrar, listar, editar y borrar movimientos; saldo total).
   Versión 2 en curso: ya hay filtros por mes y categoría con resumen de ingresos, gastos y balance,
-  y un gráfico de gastos por categoría.
+  un gráfico de gastos por categoría y presupuestos mensuales con aviso al superarlos.
 
 ## Tecnología
 Python 3.14, Flask, SQLite y pytest. Gráficos con Chart.js (incluido en `app/static/vendor/`). Las dependencias se gestionan con [uv](https://docs.astral.sh/uv/).

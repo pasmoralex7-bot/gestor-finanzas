@@ -22,7 +22,7 @@ def conectar(ruta):
 
 
 def crear_tablas(conexion):
-    """Crea la tabla de movimientos si todavía no existe (no borra nada)."""
+    """Crea las tablas si todavía no existen (no borra nada)."""
     # STRICT hace que SQLite rechace, por ejemplo, un float en una columna INTEGER.
     # Los CHECK son una segunda barrera por si algún dato inválido se cuela.
     conexion.execute(
@@ -34,6 +34,16 @@ def crear_tablas(conexion):
             fecha       TEXT    NOT NULL,
             categoria   TEXT    NOT NULL,
             descripcion TEXT    NOT NULL DEFAULT ''
+        ) STRICT
+        """
+    )
+    # Presupuesto mensual por categoría: el mismo para todos los meses.
+    # PRIMARY KEY en categoria: como mucho un presupuesto por categoría.
+    conexion.execute(
+        """
+        CREATE TABLE IF NOT EXISTS presupuestos (
+            categoria TEXT    PRIMARY KEY,
+            monto     INTEGER NOT NULL CHECK (monto > 0)
         ) STRICT
         """
     )
@@ -192,3 +202,64 @@ def gastos_por_categoria(conexion, mes=None, categoria=None):
         valores,
     ).fetchall()
     return [dict(fila) for fila in filas]
+
+
+# ---------- Presupuestos ----------
+
+def guardar_presupuesto(conexion, categoria, monto):
+    """Pone (o cambia, si ya existía) el presupuesto mensual de una categoría."""
+    categoria = categoria.strip()
+    if not categoria:
+        raise ValueError("La categoría es obligatoria.")
+    if type(monto) is not int or monto <= 0:
+        raise ValueError("El presupuesto debe ser un número entero mayor que cero.")
+    # ON CONFLICT: si la categoría ya tenía presupuesto, se actualiza el monto.
+    conexion.execute(
+        "INSERT INTO presupuestos (categoria, monto) VALUES (?, ?)"
+        " ON CONFLICT (categoria) DO UPDATE SET monto = excluded.monto",
+        (categoria, monto),
+    )
+    conexion.commit()
+
+
+def listar_presupuestos(conexion):
+    """Todos los presupuestos, en orden alfabético de categoría."""
+    filas = conexion.execute(
+        "SELECT categoria, monto FROM presupuestos ORDER BY categoria"
+    ).fetchall()
+    return [dict(fila) for fila in filas]
+
+
+def borrar_presupuesto(conexion, categoria):
+    """Quita el presupuesto de una categoría. Devuelve False si no existía."""
+    cursor = conexion.execute("DELETE FROM presupuestos WHERE categoria = ?", (categoria,))
+    conexion.commit()
+    return cursor.rowcount == 1
+
+
+def presupuestos_con_gasto(conexion, mes, categoria=None):
+    """Cada presupuesto junto con lo gastado en esa categoría durante `mes` (AAAA-MM).
+
+    Devuelve [{"categoria", "presupuesto", "gastado"}] en orden alfabético.
+    """
+    if not es_mes_valido(mes):
+        raise ValueError(f"Mes no válido: {mes!r}. Formato: AAAA-MM.")
+
+    # LEFT JOIN: aparecen todos los presupuestos, aunque ese mes no haya gastos (gastado 0).
+    consulta = """
+        SELECT p.categoria,
+               p.monto AS presupuesto,
+               COALESCE(SUM(m.monto), 0) AS gastado
+        FROM presupuestos p
+        LEFT JOIN movimientos m
+               ON m.categoria = p.categoria
+              AND m.tipo = 'gasto'
+              AND substr(m.fecha, 1, 7) = ?
+    """
+    valores = [mes]
+    if categoria is not None:
+        consulta += " WHERE p.categoria = ?"
+        valores.append(categoria)
+    consulta += " GROUP BY p.categoria ORDER BY p.categoria"
+
+    return [dict(fila) for fila in conexion.execute(consulta, valores).fetchall()]

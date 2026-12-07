@@ -4,13 +4,17 @@ from app.db import (
     actualizar_movimiento,
     agregar_movimiento,
     borrar_movimiento,
+    borrar_presupuesto,
     calcular_saldo,
     conectar,
     crear_tablas,
     gastos_por_categoria,
+    guardar_presupuesto,
     listar_categorias,
     listar_movimientos,
+    listar_presupuestos,
     obtener_movimiento,
+    presupuestos_con_gasto,
     resumir,
 )
 
@@ -260,3 +264,77 @@ def test_gastos_por_categoria_respeta_los_filtros(con_datos):
 def test_gastos_por_categoria_sin_gastos_da_lista_vacia(conexion):
     agregar_movimiento(conexion, "ingreso", 5000000, "2026-12-01", "Sueldo", "")
     assert gastos_por_categoria(conexion) == []
+
+
+# --- presupuestos (Versión 2) ---
+
+def test_sin_presupuestos_la_lista_esta_vacia(conexion):
+    assert listar_presupuestos(conexion) == []
+
+
+def test_guardar_y_listar_presupuestos_en_orden_alfabetico(conexion):
+    guardar_presupuesto(conexion, "Ocio", 300000)
+    guardar_presupuesto(conexion, "Comida", 800000)
+
+    assert listar_presupuestos(conexion) == [
+        {"categoria": "Comida", "monto": 800000},
+        {"categoria": "Ocio", "monto": 300000},
+    ]
+
+
+def test_guardar_otra_vez_la_misma_categoria_cambia_el_monto(conexion):
+    guardar_presupuesto(conexion, "Comida", 800000)
+    guardar_presupuesto(conexion, "Comida", 900000)
+
+    assert listar_presupuestos(conexion) == [{"categoria": "Comida", "monto": 900000}]
+
+
+@pytest.mark.parametrize(
+    "categoria, monto",
+    [("", 1000), ("   ", 1000), ("Comida", 0), ("Comida", -5), ("Comida", 10.5)],
+)
+def test_guardar_presupuesto_rechaza_datos_invalidos(conexion, categoria, monto):
+    with pytest.raises(ValueError):
+        guardar_presupuesto(conexion, categoria, monto)
+    assert listar_presupuestos(conexion) == []
+
+
+def test_borrar_presupuesto(conexion):
+    guardar_presupuesto(conexion, "Comida", 800000)
+
+    assert borrar_presupuesto(conexion, "Comida") is True
+    assert listar_presupuestos(conexion) == []
+    assert borrar_presupuesto(conexion, "Comida") is False  # ya no existe
+
+
+def test_presupuestos_con_gasto_del_mes(con_datos):
+    # con_datos: Comida 300.000 en nov; Comida 45.000 y Transporte 20.000 en dic
+    guardar_presupuesto(con_datos, "Comida", 800000)
+    guardar_presupuesto(con_datos, "Ocio", 300000)  # sin gastos: gastado 0
+
+    assert presupuestos_con_gasto(con_datos, "2026-12") == [
+        {"categoria": "Comida", "presupuesto": 800000, "gastado": 45000},
+        {"categoria": "Ocio", "presupuesto": 300000, "gastado": 0},
+    ]
+    assert presupuestos_con_gasto(con_datos, "2026-11")[0]["gastado"] == 300000
+
+
+def test_presupuestos_con_gasto_filtrado_por_categoria(con_datos):
+    guardar_presupuesto(con_datos, "Comida", 800000)
+    guardar_presupuesto(con_datos, "Ocio", 300000)
+
+    assert presupuestos_con_gasto(con_datos, "2026-12", categoria="Ocio") == [
+        {"categoria": "Ocio", "presupuesto": 300000, "gastado": 0},
+    ]
+
+
+def test_presupuestos_con_gasto_no_cuenta_ingresos(conexion):
+    guardar_presupuesto(conexion, "Otros", 100000)
+    agregar_movimiento(conexion, "ingreso", 500000, "2026-12-01", "Otros", "")
+
+    assert presupuestos_con_gasto(conexion, "2026-12")[0]["gastado"] == 0
+
+
+def test_presupuestos_con_gasto_exige_un_mes_valido(conexion):
+    with pytest.raises(ValueError):
+        presupuestos_con_gasto(conexion, "2026-13")

@@ -53,8 +53,18 @@ main {
   padding: 48px 24px;
 }
 
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.cabecera nav { display: flex; gap: 8px; }
+
 h1 {
-  margin: 0 0 32px;
+  margin: 0;
   font-size: 40px;
   line-height: 1.05;
 }
@@ -169,7 +179,8 @@ button.borrar:hover { background: var(--hueso); border-color: transparent; }
 
 .botones { display: flex; gap: 12px; align-items: center; }
 
-.error {
+/* .aviso: el mensaje de "Superaste el presupuesto..." arriba de la página */
+.error, .aviso {
   grid-column: 1 / -1; /* ocupa todo el ancho del formulario */
   margin: 0 0 16px;
   padding: 12px 16px;
@@ -204,6 +215,42 @@ form.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; marg
 .grafico { margin: 0 0 16px; }
 .grafico figcaption { margin-bottom: 8px; }
 .grafico-lienzo { position: relative; } /* Chart.js lo necesita para medir el espacio */
+
+/* ---------- Presupuestos ---------- */
+
+.presupuestos { margin: 0 0 16px; }
+.presupuestos ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 16px; }
+.presupuesto-cabecera { display: flex; gap: 12px; align-items: baseline; }
+.presupuesto-cabecera .monto { margin-left: auto; color: var(--ceniza); }
+
+.barra {
+  height: 8px;
+  margin: 8px 0 4px;
+  background: var(--hueso);
+  border-radius: var(--radio-boton);
+  overflow: hidden;
+}
+.barra-relleno { height: 100%; background: var(--tinta); border-radius: var(--radio-boton); }
+.presupuesto.superado .barra-relleno { background: var(--gasto); }
+
+.presupuesto-texto { margin: 0; font-size: 14px; color: var(--ceniza); }
+.presupuesto.superado .presupuesto-texto { color: var(--gasto); }
+
+/* Marca pequeña: "Cerca del límite" / "Superado" */
+.marca {
+  padding: 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid var(--tinta);
+  border-radius: var(--radio-boton);
+}
+.presupuesto.superado .marca { color: var(--gasto); border-color: var(--gasto); }
+
+/* Página de presupuestos */
+.nota { margin: -8px 0 16px; color: var(--ceniza); }
+form.en-linea { display: flex; gap: 8px; align-items: center; }
+form.en-linea input { width: 140px; }
 
 /* ---------- Lista ---------- */
 

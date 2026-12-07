@@ -12,7 +12,7 @@
 - [x] Filtrar por mes y por categoría.
 - [x] Resumen mensual: total de ingresos, gastos y ahorro.
 - [x] Gráficos de gastos por categoría.
-- [ ] Presupuestos por categoría con aviso al superarlos.
+- [x] Presupuestos por categoría con aviso al superarlos.
 - [ ] Exportar a Excel/CSV.
 
 ## Preguntas resueltas (2026-12-07)

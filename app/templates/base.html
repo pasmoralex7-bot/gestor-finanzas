@@ -8,7 +8,13 @@
 </head>
 <body>
   <main>
-    <h1><a href="{{ url_for('inicio') }}">Gestor de finanzas</a></h1>
+    <header class="cabecera">
+      <h1><a href="{{ url_for('inicio') }}">Gestor de finanzas</a></h1>
+      <nav>
+        <a class="boton-fantasma" href="{{ url_for('inicio') }}">Movimientos</a>
+        <a class="boton-fantasma" href="{{ url_for('presupuestos') }}">Presupuestos</a>
+      </nav>
+    </header>
     {% block contenido %}{% endblock %}
   </main>
 </body>

@@ -8,16 +8,21 @@ from app.db import (
     actualizar_movimiento,
     agregar_movimiento,
     borrar_movimiento,
+    borrar_presupuesto,
     calcular_saldo,
     conectar,
     es_mes_valido,
     gastos_por_categoria,
+    guardar_presupuesto,
     listar_categorias,
     listar_movimientos,
+    listar_presupuestos,
     obtener_movimiento,
+    presupuestos_con_gasto,
     resumir,
 )
 from app.dinero import formatear_monto, leer_monto, separar_miles
+from app.presupuestos import evaluar
 
 # Sugerencias para el campo "categoría" (se puede escribir cualquier otra).
 CATEGORIAS_SUGERIDAS = [
@@ -112,6 +117,13 @@ def mostrar_inicio(formulario=None, error=None, codigo=200):
     conexion = obtener_conexion()
     mes, categoria, aviso = leer_filtros()
     categorias_usadas = listar_categorias(conexion)
+    # Los presupuestos son mensuales: solo se evalúan cuando se mira un mes concreto.
+    presupuestos = []
+    if mes:
+        presupuestos = [
+            evaluar(p["categoria"], p["presupuesto"], p["gastado"])
+            for p in presupuestos_con_gasto(conexion, mes, categoria)
+        ]
     if formulario is None:
         # Valores iniciales del formulario: un gasto con fecha de hoy.
         formulario = {"tipo": "gasto", "fecha": date.today().isoformat()}
@@ -133,6 +145,8 @@ def mostrar_inicio(formulario=None, error=None, codigo=200):
         grafico=datos_grafico(conexion, mes, categoria),
         # Si no hay ninguna categoría usada, la base de datos está vacía.
         hay_movimientos=bool(categorias_usadas),
+        presupuestos=presupuestos,
+        superados=[p["categoria"] for p in presupuestos if p["estado"] == "superado"],
     )
     return html, codigo
 
@@ -145,6 +159,24 @@ def mostrar_edicion(id_movimiento, formulario, error=None, codigo=200):
         formulario=formulario,
         error=error,
         categorias=CATEGORIAS_SUGERIDAS,
+    )
+    return html, codigo
+
+
+def mostrar_presupuestos(error=None, formulario=None, codigo=200):
+    """Dibuja la página de presupuestos: los que hay y el formulario para añadir."""
+    conexion = obtener_conexion()
+    presupuestos = [
+        dict(p, monto_texto=separar_miles(p["monto"])) for p in listar_presupuestos(conexion)
+    ]
+    # Sugerencias: las categorías ya usadas más las sugeridas, sin repetir.
+    sugerencias = sorted(set(listar_categorias(conexion)) | set(CATEGORIAS_SUGERIDAS))
+    html = render_template(
+        "presupuestos.html",
+        presupuestos=presupuestos,
+        categorias=sugerencias,
+        error=error,
+        formulario=formulario or {},
     )
     return html, codigo
 
@@ -194,3 +226,24 @@ def registrar_rutas(app):
             abort(404)
         borrar_movimiento(conexion, id_movimiento)
         return ir_al_mes_de(movimiento["fecha"])
+
+    # ---------- Presupuestos ----------
+
+    @app.route("/presupuestos", methods=["GET", "POST"])
+    def presupuestos():
+        if request.method == "GET":
+            return mostrar_presupuestos()
+
+        try:
+            monto = leer_monto(request.form.get("monto", ""))
+            guardar_presupuesto(obtener_conexion(), request.form.get("categoria", ""), monto)
+        except ValueError as error:
+            return mostrar_presupuestos(str(error), request.form, codigo=400)
+        return redirect(url_for("presupuestos"))
+
+    # La categoría va en el formulario (no en la dirección) porque puede tener espacios.
+    @app.route("/presupuestos/borrar", methods=["POST"])
+    def borrar_presupuesto_web():
+        if not borrar_presupuesto(obtener_conexion(), request.form.get("categoria", "")):
+            abort(404)
+        return redirect(url_for("presupuestos"))

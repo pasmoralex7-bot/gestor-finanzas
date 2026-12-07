@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 
 {% block contenido %}
+  {% if superados %}
+    <p class="aviso" role="alert">
+      Superaste el presupuesto de {{ superados | join(', ') }} en {{ nombre_mes }}.
+    </p>
+  {% endif %}
+
   <section class="saldo {{ 'negativo' if saldo < 0 else 'positivo' }}">
     <span>Saldo total</span>
     <strong>{{ saldo | guaranies }}</strong>
@@ -62,6 +68,33 @@
       <script type="application/json" id="datos-grafico">{{ grafico | tojson }}</script>
       <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
       <script src="{{ url_for('static', filename='graficos.js') }}"></script>
+    {% endif %}
+
+    {% if presupuestos %}
+      <div class="presupuestos">
+        <p class="etiqueta">Presupuestos del mes</p>
+        <ul>
+          {% for p in presupuestos %}
+            <li class="presupuesto {{ p.estado }}">
+              <div class="presupuesto-cabecera">
+                <span>{{ p.categoria }}</span>
+                {% if p.estado == 'cerca' %}<span class="marca">Cerca del límite</span>
+                {% elif p.estado == 'superado' %}<span class="marca">Superado</span>{% endif %}
+                <span class="monto">{{ p.gastado | guaranies }} de {{ p.presupuesto | guaranies }}</span>
+              </div>
+              {# La barra llega como mucho al 100 %, aunque te hayas pasado. #}
+              <div class="barra" role="progressbar" aria-label="{{ p.categoria }}"
+                   aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [p.porcentaje, 100] | min }}">
+                <div class="barra-relleno" style="width: {{ [p.porcentaje, 100] | min }}%"></div>
+              </div>
+              <p class="presupuesto-texto">
+                {% if p.restante >= 0 %}Te quedan {{ p.restante | guaranies }}
+                {% else %}Te pasaste por {{ (-p.restante) | guaranies }}{% endif %}
+              </p>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
     {% endif %}
 
     {% if movimientos %}

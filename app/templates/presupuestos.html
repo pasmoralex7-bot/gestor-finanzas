@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block titulo %}Presupuestos · Gestor de finanzas{% endblock %}
+
+{% block contenido %}
+  <section>
+    <h2>Nuevo presupuesto</h2>
+    <p class="nota">Un límite de gasto mensual por categoría. Vale para todos los meses.</p>
+
+    <form class="campos" method="post" action="{{ url_for('presupuestos') }}">
+      {% if error %}
+        <p class="error">{{ error }}</p>
+      {% endif %}
+
+      <label>Categoría
+        <input name="categoria" list="categorias" required
+               value="{{ formulario.get('categoria', '') }}">
+        <datalist id="categorias">
+          {% for categoria in categorias %}<option value="{{ categoria }}">{% endfor %}
+        </datalist>
+      </label>
+
+      <label>Límite al mes (₲)
+        <input name="monto" inputmode="numeric" placeholder="800.000" required
+               value="{{ formulario.get('monto', '') }}">
+      </label>
+
+      <button type="submit">Guardar</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Presupuestos</h2>
+    {% if presupuestos %}
+      <table>
+        <thead>
+          <tr><th>Categoría</th><th>Límite al mes</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for p in presupuestos %}
+            <tr>
+              <td>{{ p.categoria }}</td>
+              <td>
+                {# Cambiar el límite: se vuelve a guardar la misma categoría con otro monto. #}
+                <form class="en-linea" method="post" action="{{ url_for('presupuestos') }}">
+                  <input type="hidden" name="categoria" value="{{ p.categoria }}">
+                  <input name="monto" inputmode="numeric" required aria-label="Límite de {{ p.categoria }}"
+                         value="{{ p.monto_texto }}">
+                  <button type="submit" class="secundario">Cambiar</button>
+                </form>
+              </td>
+              <td class="acciones">
+                <form method="post" action="{{ url_for('borrar_presupuesto_web') }}"
+                      onsubmit="return confirm('¿Quitar este presupuesto?');">
+                  <input type="hidden" name="categoria" value="{{ p.categoria }}">
+                  <button type="submit" class="borrar">Quitar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="vacio">Todavía no hay presupuestos. Crea el primero con el formulario.</p>
+    {% endif %}
+  </section>
+{% endblock %}
