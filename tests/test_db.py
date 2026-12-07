@@ -7,6 +7,7 @@ from app.db import (
     calcular_saldo,
     conectar,
     crear_tablas,
+    gastos_por_categoria,
     listar_categorias,
     listar_movimientos,
     obtener_movimiento,
@@ -227,3 +228,35 @@ def test_resumir_sin_movimientos_da_ceros(conexion):
 
 def test_listar_categorias_sin_repetir_y_ordenadas(con_datos):
     assert listar_categorias(con_datos) == ["Comida", "Sueldo", "Transporte"]
+
+
+# --- gastos por categoría (para el gráfico) ---
+
+def test_gastos_por_categoria_suma_y_ordena_de_mayor_a_menor(conexion):
+    agregar_movimiento(conexion, "gasto", 45000, "2026-12-02", "Comida", "")
+    agregar_movimiento(conexion, "gasto", 30000, "2026-12-03", "Comida", "")
+    agregar_movimiento(conexion, "gasto", 120000, "2026-12-04", "Supermercado", "")
+    agregar_movimiento(conexion, "gasto", 20000, "2026-12-05", "Transporte", "")
+    agregar_movimiento(conexion, "ingreso", 5000000, "2026-12-01", "Sueldo", "")  # no cuenta
+
+    assert gastos_por_categoria(conexion) == [
+        {"categoria": "Supermercado", "total": 120000},
+        {"categoria": "Comida", "total": 75000},
+        {"categoria": "Transporte", "total": 20000},
+    ]
+
+
+def test_gastos_por_categoria_respeta_los_filtros(con_datos):
+    # con_datos: Comida 300.000 en noviembre; Comida 45.000 y Transporte 20.000 en diciembre
+    assert gastos_por_categoria(con_datos, mes="2026-12") == [
+        {"categoria": "Comida", "total": 45000},
+        {"categoria": "Transporte", "total": 20000},
+    ]
+    assert gastos_por_categoria(con_datos, mes="2026-12", categoria="Transporte") == [
+        {"categoria": "Transporte", "total": 20000},
+    ]
+
+
+def test_gastos_por_categoria_sin_gastos_da_lista_vacia(conexion):
+    agregar_movimiento(conexion, "ingreso", 5000000, "2026-12-01", "Sueldo", "")
+    assert gastos_por_categoria(conexion) == []

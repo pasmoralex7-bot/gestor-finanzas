@@ -282,3 +282,46 @@ def test_tras_editar_se_ve_el_mes_del_movimiento(cliente):
     )
 
     assert "Para mover" in respuesta.get_data(as_text=True)
+
+
+# --- gráfico de gastos por categoría (Versión 2) ---
+
+def datos_del_grafico(html):
+    """Extrae los datos que la página le pasa al gráfico (o None si no hay gráfico)."""
+    import json
+    import re
+
+    encontrado = re.search(
+        r'<script type="application/json" id="datos-grafico">(.*?)</script>', html, re.S
+    )
+    return json.loads(encontrado.group(1)) if encontrado else None
+
+
+def test_grafico_recibe_gastos_por_categoria_ya_formateados(cliente):
+    registrar(cliente, monto="45.000", fecha="2026-12-02", categoria="Comida")
+    registrar(cliente, monto="120.000", fecha="2026-12-03", categoria="Supermercado")
+    registrar(cliente, tipo="ingreso", monto="5.000.000", fecha="2026-12-01", categoria="Sueldo")
+
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    assert datos_del_grafico(html) == [
+        {"categoria": "Supermercado", "total": 120000, "texto": "₲ 120.000"},
+        {"categoria": "Comida", "total": 45000, "texto": "₲ 45.000"},
+    ]
+    assert "vendor/chart.umd.min.js" in html
+
+
+def test_sin_gastos_no_hay_grafico(cliente):
+    registrar(cliente, tipo="ingreso", monto="5.000.000", categoria="Sueldo")
+
+    html = cliente.get("/?mes=").get_data(as_text=True)
+
+    assert datos_del_grafico(html) is None
+    assert "chart.umd.min.js" not in html  # ni siquiera se carga la librería
+
+
+def test_la_libreria_chartjs_esta_en_el_proyecto(cliente):
+    # Se sirve desde app/static/vendor/: la app funciona sin internet.
+    respuesta = cliente.get("/static/vendor/chart.umd.min.js")
+    assert respuesta.status_code == 200
+    respuesta.close()

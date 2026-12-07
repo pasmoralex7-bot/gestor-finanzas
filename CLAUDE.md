@@ -9,11 +9,12 @@ Los requisitos están en `docs/requisitos.md`.
 - Una sola moneda: guaraníes (₲). Se muestran con punto de miles: ₲ 150.000.
 - Tecnología: Python 3.14 + Flask (web) + SQLite (base de datos, archivo en `datos/`) + pytest (tests).
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
+- Chart.js 4.6.3 (gráficos) guardado en `app/static/vendor/` (sin CDN: funciona sin internet).
 
 ## Estado
 - Fase: **Versión 2 en curso**. Versión 1 completa (2026-12-07).
 - Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
-- V2: filtros por mes/categoría + resumen ✅ · pendientes: gráficos, presupuestos, exportar (ver `docs/requisitos.md`).
+- V2: filtros por mes/categoría + resumen ✅ · gráfico de gastos (Chart.js) ✅ · pendientes: presupuestos, exportar (ver `docs/requisitos.md`).
 
 ## Diseño
 - Todo cambio visual sigue `docs/guia-de-estilo.md` (estilo editorial, acento amarillo `#e4f222`

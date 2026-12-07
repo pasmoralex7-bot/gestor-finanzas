@@ -199,6 +199,12 @@ form.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; marg
 .resumen .ingreso, tr.ingreso .monto { color: var(--ingreso); }
 .resumen .gasto, tr.gasto .monto { color: var(--gasto); }
 
+/* ---------- Gráfico ---------- */
+
+.grafico { margin: 0 0 16px; }
+.grafico figcaption { margin-bottom: 8px; }
+.grafico-lienzo { position: relative; } /* Chart.js lo necesita para medir el espacio */
+
 /* ---------- Lista ---------- */
 
 table { width: 100%; border-collapse: collapse; }

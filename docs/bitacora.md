@@ -136,3 +136,24 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 ### Error: filas enteras de la tabla en verde o rojo
 - **Causa:** la regla `.ingreso { color: verde }` también se aplicaba a `<tr class="ingreso">`.
 - **Solución:** limitar el color a los montos: `tr.ingreso .monto` y `.resumen .ingreso`.
+
+## 2026-12-07 — Versión 2: gráfico de gastos por categoría ✅
+- Barras horizontales con **Chart.js 4.6.3**, debajo del resumen. Respeta los filtros.
+  Ordenadas de mayor a menor; la mayor en amarillo (acento), el resto en tinta.
+  Cada etiqueta lleva el monto ("Comida / ₲ 75.000"), así se lee sin pasar el ratón.
+  Si no hay gastos en lo filtrado, no se dibuja (ni se carga la librería).
+- **Instalación de Chart.js** (licencia MIT): se descargó el paquete oficial del registro npm,
+  se **comprobó su huella sha512** contra la publicada por el registro, y se copiaron solo
+  `chart.umd.min.js` y su licencia (`chartjs-LICENSE.md`) a `app/static/vendor/`.
+  Sin CDN: la app funciona sin internet y la versión no cambia sola.
+  Para actualizarla: repetir lo mismo con la versión nueva.
+- Código:
+  - `app/db.py`: `gastos_por_categoria(con, mes, categoria)`.
+  - `app/rutas.py`: `datos_grafico` añade el monto ya formateado ("₲ 75.000"): el formato
+    del dinero se decide solo en Python, nunca en JavaScript.
+  - `app/templates/inicio.html`: los datos viajan como JSON en
+    `<script type="application/json" id="datos-grafico">`. El `<canvas>` tiene un
+    `aria-label` con el texto para lectores de pantalla.
+  - `app/static/graficos.js`: dibuja el gráfico; lee los colores de las variables CSS
+    (sigue la guía de estilo) y no anima si el sistema pide "reducir movimiento".
+- Tests: 88 pasan (los tests leen el JSON de la página; el dibujo se revisó en el navegador).

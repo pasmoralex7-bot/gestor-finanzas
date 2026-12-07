@@ -11,12 +11,13 @@ from app.db import (
     calcular_saldo,
     conectar,
     es_mes_valido,
+    gastos_por_categoria,
     listar_categorias,
     listar_movimientos,
     obtener_movimiento,
     resumir,
 )
-from app.dinero import leer_monto, separar_miles
+from app.dinero import formatear_monto, leer_monto, separar_miles
 
 # Sugerencias para el campo "categoría" (se puede escribir cualquier otra).
 CATEGORIAS_SUGERIDAS = [
@@ -87,6 +88,18 @@ def leer_filtros():
     return mes, categoria, aviso
 
 
+def datos_grafico(conexion, mes, categoria):
+    """Gastos por categoría para el gráfico, con el monto ya escrito en guaraníes.
+
+    El formato del dinero se decide aquí (en Python) y no en JavaScript,
+    para que haya un solo lugar donde cambiarlo.
+    """
+    return [
+        dict(fila, texto=formatear_monto(fila["total"]))
+        for fila in gastos_por_categoria(conexion, mes, categoria)
+    ]
+
+
 def ir_al_mes_de(fecha):
     """Redirige a la página principal mostrando el mes de esa fecha (AAAA-MM-DD)."""
     # Redirigir tras guardar evita que al recargar la página (F5)
@@ -117,6 +130,7 @@ def mostrar_inicio(formulario=None, error=None, codigo=200):
         categorias_usadas=categorias_usadas,
         movimientos=listar_movimientos(conexion, mes, categoria),
         resumen=resumir(conexion, mes, categoria),
+        grafico=datos_grafico(conexion, mes, categoria),
         # Si no hay ninguna categoría usada, la base de datos está vacía.
         hay_movimientos=bool(categorias_usadas),
     )

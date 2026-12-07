@@ -49,6 +49,21 @@
         <dd class="{{ 'gasto' if resumen.balance < 0 else 'ingreso' }}">{{ resumen.balance | guaranies }}</dd></div>
     </dl>
 
+    {% if grafico %}
+      <figure class="grafico">
+        <figcaption class="etiqueta">Gastos por categoría</figcaption>
+        <div class="grafico-lienzo">
+          {# aria-label: lo que leen en voz alta los lectores de pantalla en vez del dibujo #}
+          <canvas id="grafico-gastos" role="img"
+                  aria-label="Gastos por categoría: {% for g in grafico %}{{ g.categoria }} {{ g.texto }}{{ ', ' if not loop.last }}{% endfor %}"></canvas>
+        </div>
+      </figure>
+      {# Los datos viajan como JSON dentro de la página; graficos.js los lee y dibuja. #}
+      <script type="application/json" id="datos-grafico">{{ grafico | tojson }}</script>
+      <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+      <script src="{{ url_for('static', filename='graficos.js') }}"></script>
+    {% endif %}
+
     {% if movimientos %}
       <table>
         <thead>

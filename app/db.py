@@ -172,3 +172,23 @@ def borrar_movimiento(conexion, id_movimiento):
     cursor = conexion.execute("DELETE FROM movimientos WHERE id = ?", (id_movimiento,))
     conexion.commit()
     return cursor.rowcount == 1
+
+
+def gastos_por_categoria(conexion, mes=None, categoria=None):
+    """Total gastado en cada categoría, de mayor a menor (para el gráfico).
+
+    Usa los mismos filtros que la lista. Devuelve [{"categoria": ..., "total": ...}].
+    """
+    donde, valores = _condiciones(mes, categoria)
+    # Añadir "solo gastos" a los filtros que ya hubiera.
+    donde += (" AND " if donde else " WHERE ") + "tipo = 'gasto'"
+    filas = conexion.execute(
+        f"""
+        SELECT categoria, SUM(monto) AS total
+        FROM movimientos{donde}
+        GROUP BY categoria
+        ORDER BY total DESC, categoria
+        """,
+        valores,
+    ).fetchall()
+    return [dict(fila) for fila in filas]

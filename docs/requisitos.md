@@ -11,7 +11,7 @@
 ## Versión 2 (ideas para después)
 - [x] Filtrar por mes y por categoría.
 - [x] Resumen mensual: total de ingresos, gastos y ahorro.
-- [ ] Gráficos de gastos por categoría.
+- [x] Gráficos de gastos por categoría.
 - [ ] Presupuestos por categoría con aviso al superarlos.
 - [ ] Exportar a Excel/CSV.
 
