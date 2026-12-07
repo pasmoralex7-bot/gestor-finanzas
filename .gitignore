@@ -21,3 +21,9 @@ build/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Cache de pytest
+.pytest_cache/
+
+# Grafo de Graphify (se regenera con /graphify .)
+graphify-out/

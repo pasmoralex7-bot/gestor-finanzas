@@ -4,16 +4,21 @@
 Aplicación para registrar mis ingresos y gastos y ver el estado de mis finanzas.
 Los requisitos están en `docs/requisitos.md`.
 
+## Decisiones (tomadas el 2026-12-07)
+- App web local (se usa en el navegador), un solo usuario, sin login.
+- Una sola moneda: guaraníes (₲). Se muestran con punto de miles: ₲ 150.000.
+- Tecnología: Python 3.14 + Flask (web) + SQLite (base de datos, archivo en `datos/`) + pytest (tests).
+- Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
+
 ## Estado
-- Fase: planificación. Aún no se ha elegido la tecnología.
-- Cuando se elija, documentar aquí: lenguaje, framework, base de datos y cómo ejecutar el proyecto y los tests.
+- Fase: desarrollo de la Versión 1.
+- Plan: 1) base del proyecto ✅  2) dinero y base de datos  3) registrar/listar + saldo  4) editar/borrar.
 
 ## Comandos
-<!-- Rellenar cuando exista código -->
-- Ejecutar: (pendiente)
-- Tests: (pendiente)
+- Ejecutar: `uv run flask --app app run --debug` y abrir http://127.0.0.1:5000
+- Tests: `uv run pytest`
 
 ## Reglas del proyecto
-- Las cantidades de dinero NUNCA se guardan como números decimales de coma flotante (float): usar enteros en céntimos o un tipo decimal.
+- Las cantidades de dinero NUNCA se guardan como números decimales de coma flotante (float). Los guaraníes no tienen céntimos: se guardan como enteros (150000 = ₲ 150.000).
 - Las fechas se guardan en formato ISO (AAAA-MM-DD).
 - Los datos financieros reales no se suben a git (ver `.gitignore`).
