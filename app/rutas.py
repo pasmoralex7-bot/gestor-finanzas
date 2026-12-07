@@ -40,7 +40,7 @@ from app.db import (
 from app.dinero import formatear_monto, leer_monto, separar_miles
 from app.evolucion import armar_filas, promedio, ultimos_meses
 from app.exportar import generar_csv
-from app.fijos import estado_del_mes, fecha_sugerida, meses_faltantes
+from app.fijos import meses_faltantes
 from app.presupuestos import evaluar
 
 # Sugerencias para el campo "categoría" (se puede escribir cualquier otra).
@@ -105,21 +105,14 @@ def leer_formulario(datos):
 def leer_formulario_fijo(datos):
     """Saca del formulario los datos de un movimiento fijo.
 
-    Devuelve (nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes).
-    Lanza ValueError si el monto o los días no son números; el resto lo valida db.py.
+    Devuelve (nombre, tipo, categoria, monto, desde_mes).
+    Lanza ValueError si el monto no es válido; el resto lo valida db.py.
     """
-    try:
-        dia_desde = int(datos.get("dia_desde", ""))
-        dia_hasta = int(datos.get("dia_hasta", ""))
-    except ValueError:
-        raise ValueError("Los días deben ser números del 1 al 31.") from None
     return (
         datos.get("nombre", ""),
         datos.get("tipo", ""),
         datos.get("categoria", ""),
         leer_monto(datos.get("monto", "")),
-        dia_desde,
-        dia_hasta,
         datos.get("desde_mes", ""),
     )
 
@@ -165,36 +158,78 @@ def ir_al_mes_de(fecha):
     return redirect(url_for("inicio", mes=fecha[:7]))
 
 
-def revisar_fijos(conexion, mes):
+def revisar_fijos(conexion):
     """Revisa los movimientos fijos (por ejemplo el sueldo).
 
-    Devuelve (pendientes, faltantes):
-    - pendientes: los fijos sin registrar en el mes que se está mirando
-      (para la tarjeta con el botón "Registrar").
-    - faltantes: por cada fijo, los meses desde su inicio hasta hoy en los que
-      falta registrarlo (para el aviso de arriba, se mire el mes que se mire).
+    Devuelve (botones, faltantes):
+    - botones: un botón "Cobrar"/"Pagar" por fijo, para el panel del saldo. Al pulsarlo
+      se abre un formulario con la fecha propuesta: hoy, o el día 1 del mes olvidado
+      si el de este mes ya está. `hecho` es True si no falta ningún mes (no hay botón).
+    - faltantes: por cada fijo, los meses ya terminados en los que no se registró.
     """
-    pendientes, faltantes = [], []
+    mes_actual = hoy().strftime("%Y-%m")
+    botones, faltantes = [], []
     for fijo in listar_fijos(conexion):
+        if fijo["desde_mes"] > mes_actual:
+            continue  # empieza más adelante: todavía nada que hacer
         registrados = meses_registrados(conexion, fijo["tipo"], fijo["categoria"])
-
         faltan = meses_faltantes(fijo, registrados, hoy())
+        falta_este_mes = mes_actual not in registrados
+        # Fecha propuesta: hoy; si este mes ya está, el día 1 del primer mes olvidado.
+        if falta_este_mes:
+            fecha = hoy().isoformat()
+        elif faltan:
+            fecha = f"{faltan[0]}-01"
+        else:
+            fecha = None  # todo al día: no hay formulario
+
+        es_ingreso = fijo["tipo"] == "ingreso"
+        monto = formatear_monto(fijo["monto"] if es_ingreso else -fijo["monto"])
+        botones.append(dict(
+            fijo,
+            hecho=not falta_este_mes and not faltan,
+            texto=f"{'Cobrar' if es_ingreso else 'Pagar'} {fijo['nombre'].lower()} · {monto}",
+            confirmar="Confirmar cobro" if es_ingreso else "Confirmar pago",
+            etiqueta_fecha="Fecha del cobro" if es_ingreso else "Fecha del pago",
+            hecho_texto=(f"{fijo['nombre']} de {MESES[hoy().month - 1]} "
+                         f"{'cobrado' if es_ingreso else 'pagado'} ✓"),
+            fecha=fecha,
+            fecha_minima=f"{fijo['desde_mes']}-01",
+            fecha_maxima=hoy().isoformat(),
+        ))
+
         if faltan:
             faltantes.append({
                 "nombre": fijo["nombre"],
                 "meses": [{"mes": m, "nombre": nombre_mes(m)} for m in faltan],
             })
-
-        if mes and mes >= fijo["desde_mes"] and mes not in registrados:
-            pendientes.append(dict(
-                fijo,
-                estado=estado_del_mes(fijo, mes, hoy()),
-                fecha=fecha_sugerida(fijo, mes, hoy()),
-            ))
-    return pendientes, faltantes
+    return botones, faltantes
 
 
-def mostrar_inicio(formulario=None, error=None, codigo=200):
+def validar_fecha_de_cobro(conexion, fijo, texto):
+    """Comprueba la fecha elegida al pulsar "Cobrar"/"Pagar". Lanza ValueError si no sirve.
+
+    - Debe ser una fecha real (AAAA-MM-DD).
+    - No puede ser posterior a hoy ni anterior al mes en que empieza el fijo.
+    - Ese mes no puede estar ya registrado (así nunca se suma dos veces).
+    """
+    try:
+        fecha = date.fromisoformat(texto)
+    except ValueError:
+        raise ValueError(f"Fecha no válida: {texto!r}. Elige un día del calendario.") from None
+    if fecha > hoy():
+        raise ValueError("La fecha no puede ser posterior a hoy.")
+    mes = texto[:7]
+    if mes < fijo["desde_mes"]:
+        raise ValueError(
+            f"La fecha no puede ser anterior a {nombre_mes(fijo['desde_mes'])}, "
+            f"cuando empieza {fijo['nombre']}."
+        )
+    if mes in meses_registrados(conexion, fijo["tipo"], fijo["categoria"]):
+        raise ValueError(f"{fijo['nombre']} de {nombre_mes(mes)} ya está registrado.")
+
+
+def mostrar_inicio(formulario=None, error=None, codigo=200, error_cobro=None):
     """Dibuja la página principal: saldo, formulario, filtros y movimientos."""
     conexion = obtener_conexion()
     mes, categoria, aviso = leer_filtros()
@@ -206,7 +241,7 @@ def mostrar_inicio(formulario=None, error=None, codigo=200):
             evaluar(p["categoria"], p["presupuesto"], p["gastado"])
             for p in presupuestos_con_gasto(conexion, mes, categoria)
         ]
-    pendientes, faltantes = revisar_fijos(conexion, mes)
+    botones, faltantes = revisar_fijos(conexion)
     if formulario is None:
         # Valores iniciales del formulario: un gasto con fecha de hoy.
         formulario = {"tipo": "gasto", "fecha": hoy().isoformat()}
@@ -230,7 +265,9 @@ def mostrar_inicio(formulario=None, error=None, codigo=200):
         hay_movimientos=bool(categorias_usadas),
         presupuestos=presupuestos,
         superados=[p["categoria"] for p in presupuestos if p["estado"] == "superado"],
-        pendientes=pendientes,
+        botones=botones,
+        # {"id": id del fijo, "mensaje": ...} si falló el formulario de "Cobrar".
+        error_cobro=error_cobro,
         faltantes=faltantes,
     )
     return html, codigo
@@ -270,8 +307,7 @@ def mostrar_fijos(error=None, formulario=None, codigo=200):
     """Dibuja la página de movimientos fijos: los que hay y el formulario para añadir."""
     conexion = obtener_conexion()
     if formulario is None:
-        formulario = {"tipo": "ingreso", "dia_desde": 1, "dia_hasta": 1,
-                      "desde_mes": hoy().strftime("%Y-%m")}
+        formulario = {"tipo": "ingreso", "desde_mes": hoy().strftime("%Y-%m")}
     html = render_template(
         "fijos.html",
         fijos=[dict(f, nombre_desde=nombre_mes(f["desde_mes"])) for f in listar_fijos(conexion)],
@@ -390,18 +426,23 @@ def registrar_rutas(app):
 
     @app.route("/fijos/<int:id_fijo>/registrar", methods=["POST"])
     def registrar_fijo(id_fijo):
-        """El botón "Registrar" de la tarjeta: crea el movimiento con la fecha elegida."""
+        """El formulario del botón "Cobrar"/"Pagar": lo registra con la fecha elegida.
+
+        Si ese mes ya está registrado, no suma nada y muestra un error:
+        así un doble clic, o elegir otra fecha del mismo mes, nunca lo duplica.
+        """
         conexion = obtener_conexion()
         fijo = obtener_fijo(conexion, id_fijo)
         if fijo is None:
             abort(404)
         fecha = request.form.get("fecha", "")
         try:
-            agregar_movimiento(
-                conexion, fijo["tipo"], fijo["monto"], fecha, fijo["categoria"], fijo["nombre"]
-            )
+            validar_fecha_de_cobro(conexion, fijo, fecha)
         except ValueError as error:
-            return mostrar_inicio(error=str(error), codigo=400)
+            return mostrar_inicio(codigo=400, error_cobro={"id": id_fijo, "mensaje": str(error)})
+        agregar_movimiento(
+            conexion, fijo["tipo"], fijo["monto"], fecha, fijo["categoria"], fijo["nombre"]
+        )
         return ir_al_mes_de(fecha)
 
     # ---------- Evolución (comparar meses) ----------

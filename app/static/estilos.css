@@ -104,7 +104,6 @@ section {
   color: var(--papel);
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
   gap: 16px;
 }
 .saldo span { color: var(--humo); }
@@ -248,18 +247,38 @@ form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los 
 }
 .presupuesto.superado .marca { color: var(--gasto); border-color: var(--gasto); }
 
-/* ---------- Movimientos fijos pendientes (tarjeta "Registrar cobro") ---------- */
+/* ---------- Botón "Cobrar sueldo" (dentro del panel del saldo) ---------- */
 
-.pendientes { display: grid; gap: 16px; }
-.pendientes .etiqueta { margin: 0; }
-.pendiente { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
-.pendiente-cabecera { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
-.pendiente-cabecera .monto { font-size: 24px; color: var(--ingreso); }
-.pendiente.gasto .pendiente-cabecera .monto { color: var(--gasto); }
-.nota-dias { font-size: 14px; color: var(--ceniza); }
-.pendiente.atrasado .marca { color: var(--gasto); border-color: var(--gasto); }
-.en-linea-etiqueta { flex-direction: row; align-items: center; gap: 8px; }
+.saldo { align-items: flex-end; }
+.saldo-izquierda { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+/* Ya cobrado este mes: texto tranquilo en vez de botón */
+.saldo .hecho { font-size: 14px; color: var(--humo); }
+
+/* El <summary> se ve como el botón principal (amarillo); al pulsarlo se abre el formulario. */
+.cobrar summary {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 20px;
+  color: var(--tinta);
+  background: var(--acento);
+  border-radius: var(--radio-boton);
+  cursor: pointer;
+  list-style: none;            /* sin el triangulito de <details> */
+  transition: background-color var(--transicion);
+}
+.cobrar summary::-webkit-details-marker { display: none; }
+.cobrar summary:hover { background: var(--acento-hover); }
+.cobrar[open] summary { background: transparent; color: var(--papel); padding: 0; height: auto; }
+
+.cobrar form { display: grid; gap: 12px; margin-top: 12px; }
+.cobrar label { color: var(--humo); }
+.cobrar .error { margin: 0; }
+/* "Cancelar" sobre fondo oscuro: contorno claro */
+.cobrar button.cancelar { background: transparent; color: var(--papel); border-color: var(--ceniza); }
+.cobrar button.cancelar:hover { border-color: var(--papel); }
 .aviso a { color: inherit; }
+.nota-chica { font-size: 14px; color: var(--ceniza); }
 
 /* ---------- Evolución (comparar meses) ---------- */
 

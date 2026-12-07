@@ -15,7 +15,7 @@ Los requisitos están en `docs/requisitos.md`.
 - Fase: **Versiones 1 y 2 completas** (2026-12-07). **Versión 3 en curso.**
 - Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
 - V2: filtros por mes/categoría + resumen ✅ · gráfico de gastos (Chart.js) ✅ · presupuestos con aviso ✅ · exportar CSV ✅
-- V3: movimientos fijos (sueldo) con recordatorio y aviso ✅ · Evolución (comparar meses) ✅ · icono de la pestaña ✅
+- V3: movimientos fijos con botón "Cobrar sueldo" (elegir fecha y confirmar) y aviso ✅ · Evolución (comparar meses) ✅ · icono de la pestaña ✅
 
 ## Diseño
 - Todo cambio visual sigue `docs/guia-de-estilo.md` (estilo editorial, acento amarillo `#e4f222`

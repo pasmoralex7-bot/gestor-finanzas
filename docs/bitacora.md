@@ -270,3 +270,37 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Enlazado en `base.html` (`<link rel="icon">`), así aparece en todas las páginas.
 - Quita el error 404 de `/favicon.ico` que aparecía en la consola del navegador.
 - Tests: 196 pasan.
+
+## 2026-12-07 — Fijos: botón "Cobrar sueldo" en lugar de la tarjeta "Pendiente"
+- **Problema real:** el usuario registró el sueldo con fecha de enero por error (01 en vez
+  de 12); la app avisó que faltaba diciembre y, al registrarlo otra vez, el saldo quedó en
+  ₲ 6.000.000. Después borró todo (movimientos y fijo) para empezar de cero.
+- **Decisión del usuario:** un botón "Cobrar" en el panel del saldo; cada vez que cobra,
+  lo pulsa y se suma. Con **verificación** para no sumarlo por tocarlo sin querer.
+- Cómo funciona:
+  - Botón "Cobrar sueldo · ₲ 3.000.000" (o "Pagar alquiler · -₲ ..." para gastos fijos).
+  - **Primera versión:** `confirm()` ("¿Registrar el cobro...?") y fecha de hoy fija.
+  - **Versión final (pedido del usuario: elegir la fecha al cobrar):** el botón es un
+    `<details>`/`<summary>` (HTML, sin JavaScript) que abre un formulario con
+    "Fecha del cobro" + "Confirmar cobro" / "Cancelar". La verificación son esos dos pasos;
+    se quitó el `confirm()` para no preguntar tres veces.
+  - Fecha propuesta: hoy; si este mes ya está cobrado pero falta uno anterior, el día 1
+    del mes olvidado. Límites `min` (inicio del fijo) y `max` (hoy), validados también en
+    el servidor (`validar_fecha_de_cobro`): fecha real, no futura, no anterior al fijo,
+    y ese mes no registrado ("Sueldo de diciembre de 2026 ya está registrado.").
+  - Si hay error, el formulario queda abierto con el mensaje (`error_cobro`).
+  - Todo al día → el botón se cambia por "Sueldo de diciembre cobrado ✓".
+  - Se mantiene el aviso "Falta registrar..." solo para meses **ya terminados**.
+- Se quitaron: la tarjeta "Pendiente" y los días habituales (del 2 al 5) de los fijos
+  (`estado_del_mes`, `fecha_sugerida`, campos del formulario, columna "Días").
+- **Base de datos:** la tabla `fijos` ya no tiene `dia_desde`/`dia_hasta`. SQLite no deja
+  borrar columnas usadas en un CHECK, así que `_quitar_dias_de_fijos` (en `crear_tablas`)
+  crea la tabla nueva, copia los datos y borra la vieja. Probado con un test y en el
+  navegador con una base en formato viejo.
+- Se volvió a crear el fijo **Sueldo** en la base real (₲ 3.000.000, desde diciembre de 2026).
+- Error en un test: contaba "2026-12-07" en la página, pero esa fecha también aparece como
+  valor por defecto del formulario. Ahora cuenta los movimientos en la base de datos.
+- Error: con todo al día, el código calculaba igual la fecha del "primer mes olvidado"
+  sobre una lista vacía (IndexError). Ahora solo se calcula si hay alguno.
+- Tests: 192 pasan. Probado en el navegador: abrir, Cancelar (no suma), cobrar con otra
+  fecha (3 de diciembre) y mes olvidado (propone el día 1 de ese mes).

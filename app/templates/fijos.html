@@ -6,8 +6,8 @@
   <section>
     <h2>Nuevo movimiento fijo</h2>
     <p class="nota">
-      Algo que se repite cada mes, como el sueldo o el alquiler. La app te recuerda
-      registrarlo y te avisa si algún mes quedó sin registrar.
+      Algo que se repite cada mes, como el sueldo o el alquiler. En la página principal
+      aparece un botón para registrarlo con un clic, y un aviso si algún mes quedó sin registrar.
     </p>
     <form class="campos" method="post" action="{{ url_for('fijos') }}">
       {% include "_campos_fijo.html" %}
@@ -20,7 +20,7 @@
     {% if fijos %}
       <table>
         <thead>
-          <tr><th>Nombre</th><th>Categoría</th><th>Días</th><th>Desde</th>
+          <tr><th>Nombre</th><th>Categoría</th><th>Desde</th>
               <th class="monto">Monto</th><th></th></tr>
         </thead>
         <tbody>
@@ -28,7 +28,6 @@
             <tr class="{{ f.tipo }}">
               <td>{{ f.nombre }}</td>
               <td>{{ f.categoria }}</td>
-              <td>{{ 'el ' ~ f.dia_desde if f.dia_desde == f.dia_hasta else 'del ' ~ f.dia_desde ~ ' al ' ~ f.dia_hasta }}</td>
               <td>{{ f.nombre_desde }}</td>
               <td class="monto">{{ (f.monto if f.tipo == 'ingreso' else -f.monto) | guaranies }}</td>
               <td class="acciones">

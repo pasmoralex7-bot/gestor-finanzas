@@ -349,7 +349,7 @@ def test_presupuestos_con_gasto_exige_un_mes_valido(conexion):
 
 # --- movimientos fijos ---
 
-SUELDO = ("Sueldo", "ingreso", "Sueldo", 3000000, 2, 5, "2026-12")
+SUELDO = ("Sueldo", "ingreso", "Sueldo", 3000000, "2026-12")
 
 
 def test_agregar_y_listar_fijos(conexion):
@@ -357,7 +357,7 @@ def test_agregar_y_listar_fijos(conexion):
 
     assert listar_fijos(conexion) == [{
         "id": id_, "nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo",
-        "monto": 3000000, "dia_desde": 2, "dia_hasta": 5, "desde_mes": "2026-12",
+        "monto": 3000000, "desde_mes": "2026-12",
     }]
     assert obtener_fijo(conexion, id_)["monto"] == 3000000
     assert obtener_fijo(conexion, 999) is None
@@ -371,16 +371,11 @@ def test_agregar_y_listar_fijos(conexion):
         {"categoria": ""},
         {"monto": 0},
         {"monto": 10.5},
-        {"dia_desde": 0},
-        {"dia_hasta": 32},
-        {"dia_desde": 6, "dia_hasta": 5},   # el rango al revés
         {"desde_mes": "2026-13"},
     ],
 )
 def test_agregar_fijo_rechaza_datos_invalidos(conexion, cambio):
-    campos = dict(zip(
-        ["nombre", "tipo", "categoria", "monto", "dia_desde", "dia_hasta", "desde_mes"], SUELDO
-    ))
+    campos = dict(zip(["nombre", "tipo", "categoria", "monto", "desde_mes"], SUELDO))
     campos.update(cambio)
 
     with pytest.raises(ValueError):
@@ -391,7 +386,7 @@ def test_agregar_fijo_rechaza_datos_invalidos(conexion, cambio):
 def test_actualizar_fijo_por_ejemplo_un_aumento(conexion):
     id_ = agregar_fijo(conexion, *SUELDO)
 
-    assert actualizar_fijo(conexion, id_, "Sueldo", "ingreso", "Sueldo", 3000000, 2, 5, "2026-12")
+    assert actualizar_fijo(conexion, id_, "Sueldo", "ingreso", "Sueldo", 3000000, "2026-12")
     assert obtener_fijo(conexion, id_)["monto"] == 3000000
     assert actualizar_fijo(conexion, 999, *SUELDO) is False
 
@@ -402,6 +397,36 @@ def test_borrar_fijo(conexion):
     assert borrar_fijo(conexion, id_) is True
     assert listar_fijos(conexion) == []
     assert borrar_fijo(conexion, id_) is False
+
+
+def test_tabla_fijos_vieja_se_convierte_sin_perder_datos(tmp_path):
+    """Las bases creadas antes tenían los días habituales (dia_desde, dia_hasta)."""
+    con = conectar(tmp_path / "vieja.sqlite")
+    con.execute(
+        """
+        CREATE TABLE fijos (
+            id        INTEGER PRIMARY KEY,
+            nombre    TEXT    NOT NULL,
+            tipo      TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
+            categoria TEXT    NOT NULL,
+            monto     INTEGER NOT NULL CHECK (monto > 0),
+            dia_desde INTEGER NOT NULL CHECK (dia_desde BETWEEN 1 AND 31),
+            dia_hasta INTEGER NOT NULL CHECK (dia_hasta BETWEEN dia_desde AND 31),
+            desde_mes TEXT    NOT NULL
+        ) STRICT
+        """
+    )
+    con.execute("INSERT INTO fijos VALUES (7, 'Sueldo', 'ingreso', 'Sueldo', 3000000, 2, 5, '2026-12')")
+    con.commit()
+
+    crear_tablas(con)
+    crear_tablas(con)  # una segunda vez no debe hacer nada
+
+    assert listar_fijos(con) == [{
+        "id": 7, "nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo",
+        "monto": 3000000, "desde_mes": "2026-12",
+    }]
+    con.close()
 
 
 def test_meses_registrados_por_tipo_y_categoria(conexion):

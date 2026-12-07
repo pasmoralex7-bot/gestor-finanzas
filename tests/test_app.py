@@ -481,7 +481,7 @@ def cliente_el_dia(tmp_path):
 def crear_fijo_web(cliente, **cambios):
     datos = {
         "nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo", "monto": "3.000.000",
-        "dia_desde": "2", "dia_hasta": "5", "desde_mes": "2026-12",
+        "desde_mes": "2026-12",
     }
     datos.update(cambios)
     return cliente.post("/fijos", data=datos, follow_redirects=True)
@@ -509,15 +509,14 @@ def test_crear_fijo_desde_la_web(cliente):
 
     assert "Sueldo" in html
     assert "₲ 3.000.000" in html
-    assert "del 2 al 5" in html
+    assert "dia_desde" not in html   # ya no se piden los días habituales
 
 
 @pytest.mark.parametrize(
     "cambio, mensaje",
     [
         ({"monto": "abc"}, "Importe no válido"),
-        ({"dia_desde": "x"}, "Los días deben ser números"),
-        ({"dia_desde": "6"}, "no puede ser mayor"),
+        ({"nombre": " "}, "El nombre es obligatorio"),
     ],
 )
 def test_crear_fijo_invalido_muestra_error(cliente, cambio, mensaje):
@@ -534,7 +533,7 @@ def test_editar_fijo_por_un_aumento(cliente):
     assert 'value="3.000.000"' in cliente.get(f"/fijos/{id_}").get_data(as_text=True)
 
     datos = {"nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo", "monto": "3.000.000",
-             "dia_desde": "2", "dia_hasta": "5", "desde_mes": "2026-12"}
+             "desde_mes": "2026-12"}
     html = cliente.post(f"/fijos/{id_}", data=datos, follow_redirects=True).get_data(as_text=True)
 
     assert "₲ 3.000.000" in html
@@ -549,42 +548,139 @@ def test_quitar_fijo(cliente):
     assert "Todavía no hay movimientos fijos" in html
 
 
-def test_tarjeta_atrasado_con_la_fecha_de_hoy(cliente_el_dia):
-    cliente = cliente_el_dia(date(2026, 12, 7))
-    crear_fijo_web(cliente)
+# --- Botón "Cobrar" en el panel del saldo ---
 
-    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
-
-    assert "Registrar cobro" in html
-    assert "Atrasado" in html
-    assert 'value="2026-12-07"' in html  # fecha propuesta: hoy
-
-
-def test_tarjeta_toca_cobrar_entre_el_2_y_el_5(cliente_el_dia):
-    cliente = cliente_el_dia(date(2026, 12, 3))
-    crear_fijo_web(cliente)
-
-    assert "Toca cobrar" in cliente.get("/?mes=2026-12").get_data(as_text=True)
-
-
-def test_registrar_cobro_con_otra_fecha(cliente_el_dia):
-    cliente = cliente_el_dia(date(2026, 12, 7))
-    crear_fijo_web(cliente)
+def cobrar(cliente, fecha, **opciones):
+    """Envía el formulario del botón "Cobrar" del primer fijo con la fecha elegida."""
     id_ = id_del_primer_fijo(cliente)
+    return cliente.post(f"/fijos/{id_}/registrar", data={"fecha": fecha}, **opciones)
 
-    respuesta = cliente.post(
-        f"/fijos/{id_}/registrar", data={"fecha": "2026-12-01"}, follow_redirects=True
-    )
 
+def cantidad_de_movimientos(cliente):
+    from app.db import conectar, listar_movimientos
+
+    con = conectar(cliente.application.config["BASE_DE_DATOS"])
+    cantidad = len(listar_movimientos(con))
+    con.close()
+    return cantidad
+
+
+def test_boton_cobrar_abre_un_formulario_con_la_fecha(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+
+    html = cliente.get("/").get_data(as_text=True)
+
+    # El botón solo abre el formulario (<details>): tocarlo no suma nada.
+    assert "<summary" in html and "Cobrar sueldo · ₲ 3.000.000" in html
+    assert 'name="fecha"' in html
+    assert 'value="2026-12-07"' in html      # propuesta: hoy
+    assert 'max="2026-12-07"' in html        # nada en el futuro
+    assert 'min="2026-12-01"' in html        # nada antes de que empiece el fijo
+    assert "Confirmar cobro" in html
+
+
+def test_el_boton_se_ve_aunque_se_mire_otro_mes(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+
+    assert "Cobrar sueldo" in cliente.get("/?mes=").get_data(as_text=True)
+
+
+def test_un_gasto_fijo_dice_pagar(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente, nombre="Alquiler", tipo="gasto", categoria="Vivienda", monto="1.500.000")
+
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert "Pagar alquiler · -₲ 1.500.000" in html
+    assert "Confirmar pago" in html
+
+
+def test_cobrar_con_la_fecha_elegida(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+
+    html = cobrar(cliente, "2026-12-03", follow_redirects=True).get_data(as_text=True)
+
+    assert "2026-12-03" in html                        # en la lista, con la fecha elegida
+    assert "₲ 3.000.000" in html                       # suma al saldo
+    assert "Sueldo de diciembre cobrado ✓" in html     # todo al día: el botón cambia
+    assert "Cobrar sueldo" not in html
+
+
+def test_cobrar_dos_veces_el_mismo_mes_no_duplica(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+
+    cobrar(cliente, "2026-12-03")
+    respuesta = cobrar(cliente, "2026-12-05")
+
+    assert respuesta.status_code == 400
+    assert "Sueldo de diciembre de 2026 ya está registrado." in respuesta.get_data(as_text=True)
+    assert cantidad_de_movimientos(cliente) == 1
+
+
+@pytest.mark.parametrize(
+    "fecha, mensaje",
+    [
+        ("2026-12-08", "La fecha no puede ser posterior a hoy."),
+        ("2026-11-30", "La fecha no puede ser anterior a diciembre de 2026"),
+        ("", "Fecha no válida"),
+        ("2026-02-30", "Fecha no válida"),
+    ],
+)
+def test_cobrar_con_fecha_invalida_muestra_error(cliente_el_dia, fecha, mensaje):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+
+    respuesta = cobrar(cliente, fecha)
+
+    assert respuesta.status_code == 400
     html = respuesta.get_data(as_text=True)
-    assert "2026-12-01" in html            # aparece en la lista con la fecha elegida
-    assert "₲ 3.000.000" in html           # suma al saldo
-    assert "Registrar cobro" not in html   # la tarjeta desaparece
+    assert mensaje in html
+    assert "<details class=\"cobrar\" open>" in html   # el formulario queda abierto
+    assert cantidad_de_movimientos(cliente) == 0
 
 
-def test_registrar_cobro_de_fijo_inexistente_da_404(cliente):
-    respuesta = cliente.post("/fijos/999/registrar", data={"fecha": "2026-12-01"})
-    assert respuesta.status_code == 404
+def test_mes_olvidado_propone_una_fecha_de_ese_mes(cliente_el_dia):
+    cliente = cliente_el_dia(date(2027, 1, 10))
+    crear_fijo_web(cliente)                    # desde diciembre de 2026
+    cobrar(cliente, "2027-01-03")              # enero cobrado, diciembre olvidado
+
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert "Falta registrar Sueldo" in html
+    assert "Cobrar sueldo" in html             # el botón sigue, para el mes olvidado
+    assert 'value="2026-12-01"' in html        # fecha propuesta dentro de diciembre
+
+    html = cobrar(cliente, "2026-12-01", follow_redirects=True).get_data(as_text=True)
+    html = cliente.get("/").get_data(as_text=True)
+    assert "Falta registrar" not in html
+    assert "Sueldo de enero cobrado ✓" in html
+
+
+def test_el_mes_siguiente_se_puede_cobrar_otra_vez(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+    cobrar(cliente, "2026-12-07")
+
+    cliente = cliente_el_dia(date(2027, 1, 3))  # misma base de datos, otro día
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert "Cobrar sueldo" in html
+    assert 'value="2027-01-03"' in html
+
+
+def test_cobrar_fijo_inexistente_da_404(cliente):
+    assert cliente.post("/fijos/999/registrar", data={"fecha": "2026-12-01"}).status_code == 404
+
+
+def test_sin_boton_antes_del_inicio_del_fijo(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 11, 20))
+    crear_fijo_web(cliente)  # desde diciembre de 2026
+
+    assert "Cobrar sueldo" not in cliente.get("/").get_data(as_text=True)
 
 
 def test_aviso_de_meses_sin_registrar(cliente_el_dia):
@@ -596,17 +692,8 @@ def test_aviso_de_meses_sin_registrar(cliente_el_dia):
 
     assert "Falta registrar Sueldo" in html
     assert "diciembre de 2026" in html
-    assert "/?mes=2026-12" in html   # enlace al mes que falta
-    assert "/?mes=2027-02" in html
-
-
-def test_sin_aviso_ni_tarjeta_antes_del_inicio_del_fijo(cliente_el_dia):
-    cliente = cliente_el_dia(date(2026, 12, 7))
-    crear_fijo_web(cliente)
-
-    html = cliente.get("/?mes=2026-11").get_data(as_text=True)
-
-    assert "Registrar cobro" not in html
+    assert "/?mes=2026-12" in html     # enlace al mes que falta
+    assert "febrero de 2027" not in html.split("Falta registrar")[1].split("</p>")[0]  # el mes actual no
 
 
 def test_el_mes_actual_por_defecto_usa_hoy(cliente_el_dia):

@@ -16,8 +16,9 @@
 - [x] Exportar a Excel/CSV (CSV que Excel abre directamente).
 
 ## Versión 3 (en curso)
-- [x] Movimientos fijos (ej. sueldo de ₲ 3.000.000, cobrado normalmente del 2 al 5):
-      recordatorio con botón para registrarlo con la fecha real y aviso si algún mes falta.
+- [x] Movimientos fijos (ej. sueldo de ₲ 3.000.000): botón "Cobrar sueldo" en el panel
+      del saldo que abre un formulario para elegir la fecha y confirmar (una vez por mes),
+      y aviso si algún mes ya terminado quedó sin registrar.
 - [x] Comparar meses (página Evolución): ingresos, gastos, balance y % de ahorro de los
       últimos 6 o 12 meses, con gráfico y promedio.
 - [x] Icono de la pestaña.

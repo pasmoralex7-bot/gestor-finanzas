@@ -47,8 +47,8 @@ def crear_tablas(conexion):
         ) STRICT
         """
     )
-    # Movimientos fijos (por ejemplo el sueldo): se repiten cada mes y la app
-    # recuerda registrarlos. dia_desde/dia_hasta = días habituales (ej. del 2 al 5).
+    # Movimientos fijos (por ejemplo el sueldo): el "molde" del botón "Cobrar".
+    _quitar_dias_de_fijos(conexion)
     conexion.execute(
         """
         CREATE TABLE IF NOT EXISTS fijos (
@@ -57,13 +57,42 @@ def crear_tablas(conexion):
             tipo      TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
             categoria TEXT    NOT NULL,
             monto     INTEGER NOT NULL CHECK (monto > 0),
-            dia_desde INTEGER NOT NULL CHECK (dia_desde BETWEEN 1 AND 31),
-            dia_hasta INTEGER NOT NULL CHECK (dia_hasta BETWEEN dia_desde AND 31),
             desde_mes TEXT    NOT NULL
         ) STRICT
         """
     )
     conexion.commit()
+
+
+def _quitar_dias_de_fijos(conexion):
+    """Convierte la tabla `fijos` del formato viejo (con días habituales) al nuevo.
+
+    Antes cada fijo guardaba "del día 2 al 5"; desde que existe el botón "Cobrar"
+    esos días no se usan. SQLite no deja borrar esas columnas directamente
+    (las usa un CHECK), así que se crea la tabla nueva, se copian los datos
+    y se borra la vieja. Si la tabla no existe o ya está convertida, no hace nada.
+    """
+    columnas = {fila["name"] for fila in conexion.execute("PRAGMA table_info(fijos)")}
+    if "dia_desde" not in columnas:
+        return
+    conexion.execute("ALTER TABLE fijos RENAME TO fijos_viejo")
+    conexion.execute(
+        """
+        CREATE TABLE fijos (
+            id        INTEGER PRIMARY KEY,
+            nombre    TEXT    NOT NULL,
+            tipo      TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
+            categoria TEXT    NOT NULL,
+            monto     INTEGER NOT NULL CHECK (monto > 0),
+            desde_mes TEXT    NOT NULL
+        ) STRICT
+        """
+    )
+    conexion.execute(
+        "INSERT INTO fijos (id, nombre, tipo, categoria, monto, desde_mes)"
+        " SELECT id, nombre, tipo, categoria, monto, desde_mes FROM fijos_viejo"
+    )
+    conexion.execute("DROP TABLE fijos_viejo")
 
 
 def _validar(tipo, monto, fecha, categoria):
@@ -283,7 +312,7 @@ def presupuestos_con_gasto(conexion, mes, categoria=None):
 
 # ---------- Movimientos fijos ----------
 
-def _validar_fijo(nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes):
+def _validar_fijo(nombre, tipo, categoria, monto, desde_mes):
     """Lanza ValueError con un mensaje claro si algún dato del fijo no es válido."""
     if not nombre.strip():
         raise ValueError("El nombre es obligatorio.")
@@ -293,22 +322,16 @@ def _validar_fijo(nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_me
         raise ValueError("La categoría es obligatoria.")
     if type(monto) is not int or monto <= 0:
         raise ValueError("El monto debe ser un número entero mayor que cero.")
-    for dia in (dia_desde, dia_hasta):
-        if type(dia) is not int or not 1 <= dia <= 31:
-            raise ValueError("Los días deben ser números del 1 al 31.")
-    if dia_desde > dia_hasta:
-        raise ValueError("El día 'desde' no puede ser mayor que el día 'hasta'.")
     if not es_mes_valido(desde_mes):
         raise ValueError(f"Mes no válido: {desde_mes!r}. Formato: AAAA-MM.")
 
 
-def agregar_fijo(conexion, nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes):
+def agregar_fijo(conexion, nombre, tipo, categoria, monto, desde_mes):
     """Guarda un movimiento fijo nuevo y devuelve su id."""
-    _validar_fijo(nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes)
+    _validar_fijo(nombre, tipo, categoria, monto, desde_mes)
     cursor = conexion.execute(
-        "INSERT INTO fijos (nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (nombre.strip(), tipo, categoria.strip(), monto, dia_desde, dia_hasta, desde_mes),
+        "INSERT INTO fijos (nombre, tipo, categoria, monto, desde_mes) VALUES (?, ?, ?, ?, ?)",
+        (nombre.strip(), tipo, categoria.strip(), monto, desde_mes),
     )
     conexion.commit()
     return cursor.lastrowid
@@ -326,13 +349,13 @@ def obtener_fijo(conexion, id_fijo):
     return dict(fila) if fila else None
 
 
-def actualizar_fijo(conexion, id_fijo, nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes):
+def actualizar_fijo(conexion, id_fijo, nombre, tipo, categoria, monto, desde_mes):
     """Cambia un fijo (por ejemplo, un aumento de sueldo). False si el id no existe."""
-    _validar_fijo(nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes)
+    _validar_fijo(nombre, tipo, categoria, monto, desde_mes)
     cursor = conexion.execute(
-        "UPDATE fijos SET nombre = ?, tipo = ?, categoria = ?, monto = ?,"
-        " dia_desde = ?, dia_hasta = ?, desde_mes = ? WHERE id = ?",
-        (nombre.strip(), tipo, categoria.strip(), monto, dia_desde, dia_hasta, desde_mes, id_fijo),
+        "UPDATE fijos SET nombre = ?, tipo = ?, categoria = ?, monto = ?, desde_mes = ?"
+        " WHERE id = ?",
+        (nombre.strip(), tipo, categoria.strip(), monto, desde_mes, id_fijo),
     )
     conexion.commit()
     return cursor.rowcount == 1
@@ -348,7 +371,7 @@ def borrar_fijo(conexion, id_fijo):
 def meses_registrados(conexion, tipo, categoria):
     """Meses ("AAAA-MM") en los que hay al menos un movimiento de ese tipo y categoría.
 
-    Así se sabe si el fijo de un mes ya se registró.
+    Así se sabe si el fijo de un mes ya se cobró o pagó.
     """
     filas = conexion.execute(
         "SELECT DISTINCT substr(fecha, 1, 7) FROM movimientos WHERE tipo = ? AND categoria = ?",
