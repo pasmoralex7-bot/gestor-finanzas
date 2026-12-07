@@ -31,6 +31,12 @@ Los requisitos están en `docs/requisitos.md`.
 - El grafo puede estar desactualizado: confirmar en el código antes de fiarse.
 - Después de cada commit con cambios de código, actualizarlo con `/graphify . --update`.
 
+## GitHub (repositorio público)
+- https://github.com/pasmoralex7-bot/gestor-finanzas (licencia MIT).
+- Es público: nunca poner montos, nombres, correos ni datos reales en archivos, tests o commits.
+  Los commits usan el correo anónimo de GitHub (configurado en este repositorio).
+- Subir cambios después de cada commit: `git push`.
+
 ## Comandos
 - Ejecutar: `uv run flask --app app run --debug` y abrir http://127.0.0.1:5000
 - Tests: `uv run pytest`
