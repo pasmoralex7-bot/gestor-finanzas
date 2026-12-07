@@ -12,7 +12,11 @@ Los requisitos están en `docs/requisitos.md`.
 
 ## Estado
 - Fase: desarrollo de la Versión 1.
-- Plan: 1) base del proyecto ✅  2) dinero y base de datos  3) registrar/listar + saldo  4) editar/borrar.
+- Plan: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo  4) editar/borrar.
+
+## Bitácora
+- `docs/bitacora.md` registra decisiones, avances y errores con su solución.
+- Ante un error, buscarlo primero ahí. Al terminar un paso o resolver un error, añadir una entrada al final.
 
 ## Comandos
 - Ejecutar: `uv run flask --app app run --debug` y abrir http://127.0.0.1:5000
