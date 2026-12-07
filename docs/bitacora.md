@@ -330,3 +330,19 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   `<details>`, y lo que hay dentro (salvo el `<summary>`) no se ve mientras está cerrado.
   Se movió afuera, en un contenedor `.fijo-saldo`.
 - Tests: 200 pasan. Probado en el navegador con una base vacía.
+
+## 2026-12-07 — Preparación para publicar en GitHub (repositorio público)
+- Revisión antes de publicar: la base de datos real (`datos/`) nunca estuvo en git; no hay
+  contraseñas ni claves. Sí había datos personales en los archivos y en el historial.
+- **Monto real del sueldo:** reemplazado por un monto de ejemplo (₲ 3.000.000) en todos los
+  archivos **y en todo el historial** (`git filter-branch --tree-filter`). En un test de
+  Evolución el gasto de ejemplo pasó a ₲ 1.000.000, así que su % de ahorro pasó a 66 %.
+  La base de datos real no se tocó.
+- **Autor de los commits:** cambiado al usuario de GitHub con su correo anónimo
+  (`...@users.noreply.github.com`), también en el historial; configurado en este repositorio
+  (`git config user.email`) para los commits futuros.
+- Antes de reescribir: copia de seguridad del historial original en un `.bundle` fuera del
+  proyecto. Después: borrada la copia interna de git (`refs/original`) y limpiado (`git gc`)
+  para que el historial viejo no se pueda subir por error.
+- `LICENSE` (MIT) y README pensado para otras personas (qué hace, instalación, uso).
+- Tests: 200 pasan.
