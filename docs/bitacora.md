@@ -317,3 +317,16 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Acceso directo "Gestor de finanzas" en el escritorio (fuera del proyecto, no va a git),
   creado con PowerShell (`WScript.Shell`), apuntando a `iniciar.bat` con ese icono.
 - Si se mueve la carpeta del proyecto, hay que volver a crear el acceso directo.
+
+## 2026-12-07 — Primera vez: "Registrar salario" y "Cambiar monto"
+- Pedido del usuario (pensando en publicar la app para otras personas): la primera vez,
+  el panel del saldo muestra **"Registrar salario"**; al guardar el monto queda como fijo
+  mensual y aparece el botón "Cobrar sueldo". Se puede cambiar cuando haga falta.
+- "Registrar salario" usa el mismo desplegable (`<details>`) que "Cobrar": pide el monto,
+  y `POST /salario` crea el fijo "Sueldo" (ingreso, categoría Sueldo, desde el mes actual).
+  Si ya hay un ingreso fijo no crea otro. Un gasto fijo (alquiler) no cuenta como salario.
+- Enlace **"Cambiar monto"** al lado del botón y del texto "cobrado ✓", hacia `/fijos/<id>`.
+- Error encontrado al revisar (los tests no lo veían): el enlace estaba dentro del
+  `<details>`, y lo que hay dentro (salvo el `<summary>`) no se ve mientras está cerrado.
+  Se movió afuera, en un contenedor `.fijo-saldo`.
+- Tests: 200 pasan. Probado en el navegador con una base vacía.

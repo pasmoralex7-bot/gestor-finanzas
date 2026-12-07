@@ -271,6 +271,13 @@ form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los 
 .cobrar summary:hover { background: var(--acento-hover); }
 .cobrar[open] summary { background: transparent; color: var(--papel); padding: 0; height: auto; }
 
+/* "Cambiar monto": enlace discreto al lado del botón (sobre fondo oscuro) */
+.fijo-saldo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.cambiar-monto { font-size: 14px; color: var(--humo); }
+.cambiar-monto:hover { color: var(--papel); }
+.cobrar[open] + .cambiar-monto { display: none; }   /* con el formulario abierto, sobra */
+.cobrar .nota-chica { margin: 0; color: var(--humo); }
+
 .cobrar form { display: grid; gap: 12px; margin-top: 12px; }
 .cobrar label { color: var(--humo); }
 .cobrar .error { margin: 0; }
@@ -314,3 +321,4 @@ th { padding-top: 0; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+.saldo .cambiar-monto { text-transform: none; letter-spacing: 0; }

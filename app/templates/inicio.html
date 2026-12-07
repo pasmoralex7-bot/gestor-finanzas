@@ -16,29 +16,51 @@
 
   <section class="saldo {{ 'negativo' if saldo < 0 else 'positivo' }}">
     <div class="saldo-izquierda">
+      {% if falta_salario %}
+        {# Primera vez: el salario se guarda como fijo mensual; luego aparece "Cobrar sueldo". #}
+        <details class="cobrar"{% if error_salario %} open{% endif %}>
+          <summary>Registrar salario</summary>
+          <form method="post" action="{{ url_for('registrar_salario') }}">
+            {% if error_salario %}<p class="error">{{ error_salario }}</p>{% endif %}
+            <label>Monto de tu salario (₲)
+              <input name="monto" inputmode="numeric" placeholder="3.000.000" required>
+            </label>
+            <p class="nota-chica">Queda guardado para cada mes. Se puede cambiar cuando quieras.</p>
+            <div class="botones">
+              <button type="submit">Guardar salario</button>
+              <button type="button" class="cancelar"
+                      onclick="this.closest('details').open = false">Cancelar</button>
+            </div>
+          </form>
+        </details>
+      {% endif %}
       {% for b in botones %}
         {% set error_de_este = error_cobro and error_cobro.id == b.id %}
         {% if b.hecho %}
-          <span class="hecho">{{ b.hecho_texto }}</span>
+          <span class="hecho">{{ b.hecho_texto }}
+            · <a class="cambiar-monto" href="{{ url_for('editar_fijo', id_fijo=b.id) }}">Cambiar monto</a></span>
           {% if error_de_este %}<p class="error">{{ error_cobro.mensaje }}</p>{% endif %}
         {% else %}
           {# Verificación en dos pasos: el botón solo abre el formulario (sin JavaScript,
              con <details>); el dinero se suma recién al pulsar "Confirmar". #}
-          <details class="cobrar"{% if error_de_este %} open{% endif %}>
-            <summary>{{ b.texto }}</summary>
-            <form method="post" action="{{ url_for('registrar_fijo', id_fijo=b.id) }}">
-              {% if error_de_este %}<p class="error">{{ error_cobro.mensaje }}</p>{% endif %}
-              <label>{{ b.etiqueta_fecha }}
-                <input type="date" name="fecha" required value="{{ b.fecha }}"
-                       min="{{ b.fecha_minima }}" max="{{ b.fecha_maxima }}">
-              </label>
-              <div class="botones">
-                <button type="submit">{{ b.confirmar }}</button>
-                <button type="button" class="cancelar"
-                        onclick="this.closest('details').open = false">Cancelar</button>
-              </div>
-            </form>
-          </details>
+          <div class="fijo-saldo">
+            <details class="cobrar"{% if error_de_este %} open{% endif %}>
+              <summary>{{ b.texto }}</summary>
+              <form method="post" action="{{ url_for('registrar_fijo', id_fijo=b.id) }}">
+                {% if error_de_este %}<p class="error">{{ error_cobro.mensaje }}</p>{% endif %}
+                <label>{{ b.etiqueta_fecha }}
+                  <input type="date" name="fecha" required value="{{ b.fecha }}"
+                         min="{{ b.fecha_minima }}" max="{{ b.fecha_maxima }}">
+                </label>
+                <div class="botones">
+                  <button type="submit">{{ b.confirmar }}</button>
+                  <button type="button" class="cancelar"
+                          onclick="this.closest('details').open = false">Cancelar</button>
+                </div>
+              </form>
+            </details>
+            <a class="cambiar-monto" href="{{ url_for('editar_fijo', id_fijo=b.id) }}">Cambiar monto</a>
+          </div>
         {% endif %}
       {% endfor %}
       <span>Saldo total</span>

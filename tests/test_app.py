@@ -800,3 +800,86 @@ def test_el_icono_existe(cliente):
     assert respuesta.status_code == 200
     assert "<svg" in respuesta.get_data(as_text=True)
     respuesta.close()
+
+
+# ---------- Primera vez: "Registrar salario" ----------
+
+def test_primera_vez_muestra_registrar_salario(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert "Registrar salario" in html
+    assert 'action="/salario"' in html
+    assert "Guardar salario" in html
+    assert "Cobrar" not in html
+
+
+def test_registrar_salario_lo_deja_fijo_y_aparece_cobrar(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+
+    html = cliente.post("/salario", data={"monto": "3.000.000"}, follow_redirects=True
+                        ).get_data(as_text=True)
+
+    assert "Registrar salario" not in html
+    assert "Cobrar sueldo · ₲ 3.000.000" in html
+    assert "₲ 0" in html                     # registrar el salario no lo cobra todavía
+
+    from app.db import conectar, listar_fijos
+    con = conectar(cliente.application.config["BASE_DE_DATOS"])
+    assert listar_fijos(con) == [{
+        "id": 1, "nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo",
+        "monto": 3000000, "desde_mes": "2026-12",   # cuenta desde el mes actual
+    }]
+    con.close()
+
+
+@pytest.mark.parametrize(
+    "monto, mensaje",
+    [("", "Importe no válido"), ("abc", "Importe no válido"), ("0", "mayor que cero")],
+)
+def test_registrar_salario_invalido_muestra_error(cliente_el_dia, monto, mensaje):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+
+    respuesta = cliente.post("/salario", data={"monto": monto})
+
+    assert respuesta.status_code == 400
+    html = respuesta.get_data(as_text=True)
+    assert mensaje in html
+    assert '<details class="cobrar" open>' in html   # el formulario queda abierto
+    assert "Registrar salario" in html
+
+
+def test_registrar_salario_dos_veces_no_crea_otro(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    cliente.post("/salario", data={"monto": "3.000.000"})
+
+    cliente.post("/salario", data={"monto": "5.000.000"})
+
+    html = cliente.get("/").get_data(as_text=True)
+    assert "Cobrar sueldo · ₲ 3.000.000" in html
+    assert "5.000.000" not in html
+
+
+def test_un_gasto_fijo_no_cuenta_como_salario(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente, nombre="Alquiler", tipo="gasto", categoria="Vivienda", monto="1.500.000")
+
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert "Registrar salario" in html
+    assert "Pagar alquiler" in html
+
+
+def test_cambiar_monto_lleva_a_editar_el_fijo(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    cliente.post("/salario", data={"monto": "3.000.000"})
+    id_ = id_del_primer_fijo(cliente)
+
+    html = cliente.get("/").get_data(as_text=True)
+    assert f'href="/fijos/{id_}">Cambiar monto</a>' in html
+
+    cobrar(cliente, "2026-12-03")                      # también cuando ya está cobrado
+    html = cliente.get("/").get_data(as_text=True)
+    assert "Sueldo de diciembre cobrado ✓" in html
+    assert f'href="/fijos/{id_}">Cambiar monto</a>' in html

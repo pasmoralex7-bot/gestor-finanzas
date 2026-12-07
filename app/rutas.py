@@ -229,7 +229,7 @@ def validar_fecha_de_cobro(conexion, fijo, texto):
         raise ValueError(f"{fijo['nombre']} de {nombre_mes(mes)} ya está registrado.")
 
 
-def mostrar_inicio(formulario=None, error=None, codigo=200, error_cobro=None):
+def mostrar_inicio(formulario=None, error=None, codigo=200, error_cobro=None, error_salario=None):
     """Dibuja la página principal: saldo, formulario, filtros y movimientos."""
     conexion = obtener_conexion()
     mes, categoria, aviso = leer_filtros()
@@ -242,6 +242,8 @@ def mostrar_inicio(formulario=None, error=None, codigo=200, error_cobro=None):
             for p in presupuestos_con_gasto(conexion, mes, categoria)
         ]
     botones, faltantes = revisar_fijos(conexion)
+    # Primera vez: sin ningún ingreso fijo, el panel ofrece "Registrar salario".
+    falta_salario = not any(f["tipo"] == "ingreso" for f in listar_fijos(conexion))
     if formulario is None:
         # Valores iniciales del formulario: un gasto con fecha de hoy.
         formulario = {"tipo": "gasto", "fecha": hoy().isoformat()}
@@ -268,6 +270,8 @@ def mostrar_inicio(formulario=None, error=None, codigo=200, error_cobro=None):
         botones=botones,
         # {"id": id del fijo, "mensaje": ...} si falló el formulario de "Cobrar".
         error_cobro=error_cobro,
+        falta_salario=falta_salario,
+        error_salario=error_salario,
         faltantes=faltantes,
     )
     return html, codigo
@@ -444,6 +448,23 @@ def registrar_rutas(app):
             conexion, fijo["tipo"], fijo["monto"], fecha, fijo["categoria"], fijo["nombre"]
         )
         return ir_al_mes_de(fecha)
+
+    @app.route("/salario", methods=["POST"])
+    def registrar_salario():
+        """La primera vez: guarda el salario como fijo mensual (nombre y categoría "Sueldo").
+
+        Desde el mes actual; después aparece el botón "Cobrar sueldo".
+        Si ya hay un salario, no crea otro (se cambia con "Cambiar monto").
+        """
+        conexion = obtener_conexion()
+        if any(f["tipo"] == "ingreso" for f in listar_fijos(conexion)):
+            return redirect(url_for("inicio"))
+        try:
+            monto = leer_monto(request.form.get("monto", ""))
+        except ValueError as error:
+            return mostrar_inicio(codigo=400, error_salario=str(error))
+        agregar_fijo(conexion, "Sueldo", "ingreso", "Sueldo", monto, hoy().strftime("%Y-%m"))
+        return redirect(url_for("inicio"))
 
     # ---------- Evolución (comparar meses) ----------
 
