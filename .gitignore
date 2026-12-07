@@ -1,0 +1,23 @@
+# Configuración local y secretos
+.env
+.env.*
+.claude/settings.local.json
+
+# Datos reales (bases de datos, exportaciones)
+*.db
+*.sqlite
+*.sqlite3
+datos/
+
+# Dependencias y compilados
+node_modules/
+__pycache__/
+.venv/
+venv/
+dist/
+build/
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.vscode/
