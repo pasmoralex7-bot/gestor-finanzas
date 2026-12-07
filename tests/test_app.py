@@ -465,3 +465,151 @@ def test_el_boton_de_descarga_con_todos_los_meses(cliente):
     html = cliente.get("/?mes=").get_data(as_text=True)
 
     assert "/exportar.csv?mes=" in html
+
+
+# --- movimientos fijos (sueldo) ---
+
+@pytest.fixture
+def cliente_el_dia(tmp_path):
+    """Crea un cliente como si hoy fuera `hoy` (así los tests no dependen de la fecha real)."""
+    def crear(hoy):
+        app = create_app({"TESTING": True, "BASE_DE_DATOS": tmp_path / "prueba.sqlite", "HOY": hoy})
+        return app.test_client()
+    return crear
+
+
+def crear_fijo_web(cliente, **cambios):
+    datos = {
+        "nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo", "monto": "3.000.000",
+        "dia_desde": "2", "dia_hasta": "5", "desde_mes": "2026-12",
+    }
+    datos.update(cambios)
+    return cliente.post("/fijos", data=datos, follow_redirects=True)
+
+
+def id_del_primer_fijo(cliente):
+    from app.db import conectar, listar_fijos
+
+    con = conectar(cliente.application.config["BASE_DE_DATOS"])
+    id_ = listar_fijos(con)[0]["id"]
+    con.close()
+    return id_
+
+
+def test_pagina_fijos_responde_y_esta_en_el_menu(cliente):
+    respuesta = cliente.get("/fijos")
+
+    assert respuesta.status_code == 200
+    assert "Todavía no hay movimientos fijos" in respuesta.get_data(as_text=True)
+    assert "/fijos" in cliente.get("/").get_data(as_text=True)
+
+
+def test_crear_fijo_desde_la_web(cliente):
+    html = crear_fijo_web(cliente).get_data(as_text=True)
+
+    assert "Sueldo" in html
+    assert "₲ 3.000.000" in html
+    assert "del 2 al 5" in html
+
+
+@pytest.mark.parametrize(
+    "cambio, mensaje",
+    [
+        ({"monto": "abc"}, "Importe no válido"),
+        ({"dia_desde": "x"}, "Los días deben ser números"),
+        ({"dia_desde": "6"}, "no puede ser mayor"),
+    ],
+)
+def test_crear_fijo_invalido_muestra_error(cliente, cambio, mensaje):
+    respuesta = crear_fijo_web(cliente, **cambio)
+
+    assert mensaje in respuesta.get_data(as_text=True)
+    assert "Todavía no hay movimientos fijos" in respuesta.get_data(as_text=True)
+
+
+def test_editar_fijo_por_un_aumento(cliente):
+    crear_fijo_web(cliente)
+    id_ = id_del_primer_fijo(cliente)
+
+    assert 'value="3.000.000"' in cliente.get(f"/fijos/{id_}").get_data(as_text=True)
+
+    datos = {"nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo", "monto": "3.000.000",
+             "dia_desde": "2", "dia_hasta": "5", "desde_mes": "2026-12"}
+    html = cliente.post(f"/fijos/{id_}", data=datos, follow_redirects=True).get_data(as_text=True)
+
+    assert "₲ 3.000.000" in html
+
+
+def test_quitar_fijo(cliente):
+    crear_fijo_web(cliente)
+    id_ = id_del_primer_fijo(cliente)
+
+    html = cliente.post(f"/fijos/{id_}/borrar", follow_redirects=True).get_data(as_text=True)
+
+    assert "Todavía no hay movimientos fijos" in html
+
+
+def test_tarjeta_atrasado_con_la_fecha_de_hoy(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    assert "Registrar cobro" in html
+    assert "Atrasado" in html
+    assert 'value="2026-12-07"' in html  # fecha propuesta: hoy
+
+
+def test_tarjeta_toca_cobrar_entre_el_2_y_el_5(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 3))
+    crear_fijo_web(cliente)
+
+    assert "Toca cobrar" in cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+
+def test_registrar_cobro_con_otra_fecha(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+    id_ = id_del_primer_fijo(cliente)
+
+    respuesta = cliente.post(
+        f"/fijos/{id_}/registrar", data={"fecha": "2026-12-01"}, follow_redirects=True
+    )
+
+    html = respuesta.get_data(as_text=True)
+    assert "2026-12-01" in html            # aparece en la lista con la fecha elegida
+    assert "₲ 3.000.000" in html           # suma al saldo
+    assert "Registrar cobro" not in html   # la tarjeta desaparece
+
+
+def test_registrar_cobro_de_fijo_inexistente_da_404(cliente):
+    respuesta = cliente.post("/fijos/999/registrar", data={"fecha": "2026-12-01"})
+    assert respuesta.status_code == 404
+
+
+def test_aviso_de_meses_sin_registrar(cliente_el_dia):
+    cliente = cliente_el_dia(date(2027, 2, 10))
+    crear_fijo_web(cliente)  # desde diciembre de 2026
+    registrar(cliente, tipo="ingreso", monto="3.000.000", fecha="2027-01-03", categoria="Sueldo")
+
+    html = cliente.get("/?mes=2027-01").get_data(as_text=True)  # aunque mire enero
+
+    assert "Falta registrar Sueldo" in html
+    assert "diciembre de 2026" in html
+    assert "/?mes=2026-12" in html   # enlace al mes que falta
+    assert "/?mes=2027-02" in html
+
+
+def test_sin_aviso_ni_tarjeta_antes_del_inicio_del_fijo(cliente_el_dia):
+    cliente = cliente_el_dia(date(2026, 12, 7))
+    crear_fijo_web(cliente)
+
+    html = cliente.get("/?mes=2026-11").get_data(as_text=True)
+
+    assert "Registrar cobro" not in html
+
+
+def test_el_mes_actual_por_defecto_usa_hoy(cliente_el_dia):
+    cliente = cliente_el_dia(date(2027, 1, 15))
+
+    assert "Movimientos de enero de 2027" in cliente.get("/").get_data(as_text=True)

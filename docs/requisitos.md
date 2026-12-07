@@ -15,6 +15,11 @@
 - [x] Presupuestos por categoría con aviso al superarlos.
 - [x] Exportar a Excel/CSV (CSV que Excel abre directamente).
 
+## Versión 3 (en curso)
+- [x] Movimientos fijos (ej. sueldo de ₲ 3.000.000, cobrado normalmente del 2 al 5):
+      recordatorio con botón para registrarlo con la fecha real y aviso si algún mes falta.
+- [ ] Ideas: importar CSV del banco, comparar meses, icono de la pestaña.
+
 ## Preguntas resueltas (2026-12-07)
 - ¿App web, de escritorio o de terminal? → **Web local.**
 - ¿Una o varias monedas? → **Una: guaraníes (₲).**

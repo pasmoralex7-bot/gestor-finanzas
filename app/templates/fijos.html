@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block titulo %}Fijos · Gestor de finanzas{% endblock %}
+
+{% block contenido %}
+  <section>
+    <h2>Nuevo movimiento fijo</h2>
+    <p class="nota">
+      Algo que se repite cada mes, como el sueldo o el alquiler. La app te recuerda
+      registrarlo y te avisa si algún mes quedó sin registrar.
+    </p>
+    <form class="campos" method="post" action="{{ url_for('fijos') }}">
+      {% include "_campos_fijo.html" %}
+      <button type="submit">Guardar</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Movimientos fijos</h2>
+    {% if fijos %}
+      <table>
+        <thead>
+          <tr><th>Nombre</th><th>Categoría</th><th>Días</th><th>Desde</th>
+              <th class="monto">Monto</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for f in fijos %}
+            <tr class="{{ f.tipo }}">
+              <td>{{ f.nombre }}</td>
+              <td>{{ f.categoria }}</td>
+              <td>{{ 'el ' ~ f.dia_desde if f.dia_desde == f.dia_hasta else 'del ' ~ f.dia_desde ~ ' al ' ~ f.dia_hasta }}</td>
+              <td>{{ f.nombre_desde }}</td>
+              <td class="monto">{{ (f.monto if f.tipo == 'ingreso' else -f.monto) | guaranies }}</td>
+              <td class="acciones">
+                <a class="boton-fantasma" href="{{ url_for('editar_fijo', id_fijo=f.id) }}">Cambiar</a>
+                <form method="post" action="{{ url_for('borrar_fijo_web', id_fijo=f.id) }}"
+                      onsubmit="return confirm('¿Quitar este movimiento fijo? Los ya registrados se quedan.');">
+                  <button type="submit" class="borrar">Quitar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="vacio">Todavía no hay movimientos fijos. Crea el primero con el formulario.</p>
+    {% endif %}
+  </section>
+{% endblock %}

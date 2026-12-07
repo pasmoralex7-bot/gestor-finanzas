@@ -12,9 +12,10 @@ Los requisitos están en `docs/requisitos.md`.
 - Chart.js 4.6.3 (gráficos) guardado en `app/static/vendor/` (sin CDN: funciona sin internet).
 
 ## Estado
-- Fase: **Versiones 1 y 2 completas** (2026-12-07). Siguiente: decidir nuevas ideas con el usuario.
+- Fase: **Versiones 1 y 2 completas** (2026-12-07). **Versión 3 en curso.**
 - Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
 - V2: filtros por mes/categoría + resumen ✅ · gráfico de gastos (Chart.js) ✅ · presupuestos con aviso ✅ · exportar CSV ✅
+- V3: movimientos fijos (sueldo) con recordatorio y aviso ✅
 
 ## Diseño
 - Todo cambio visual sigue `docs/guia-de-estilo.md` (estilo editorial, acento amarillo `#e4f222`

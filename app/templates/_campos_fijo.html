@@ -1,0 +1,41 @@
+{# Campos del formulario de un movimiento fijo. Los usan "nuevo" y "cambiar". #}
+{% if error %}
+  <p class="error">{{ error }}</p>
+{% endif %}
+
+<label>Nombre
+  <input name="nombre" placeholder="Sueldo" required value="{{ formulario.get('nombre', '') }}">
+</label>
+
+<label>Tipo
+  <select name="tipo">
+    <option value="ingreso" {{ 'selected' if formulario.get('tipo') == 'ingreso' }}>Ingreso</option>
+    <option value="gasto" {{ 'selected' if formulario.get('tipo') == 'gasto' }}>Gasto</option>
+  </select>
+</label>
+
+<label>Categoría
+  <input name="categoria" list="categorias-fijo" required value="{{ formulario.get('categoria', '') }}">
+  <datalist id="categorias-fijo">
+    {% for categoria in categorias %}<option value="{{ categoria }}">{% endfor %}
+  </datalist>
+</label>
+
+<label>Monto (₲)
+  <input name="monto" inputmode="numeric" placeholder="3.000.000" required
+         value="{{ formulario.get('monto', '') }}">
+</label>
+
+<label>Normalmente desde el día
+  <input name="dia_desde" type="number" min="1" max="31" required
+         value="{{ formulario.get('dia_desde', '') }}">
+</label>
+
+<label>hasta el día
+  <input name="dia_hasta" type="number" min="1" max="31" required
+         value="{{ formulario.get('dia_hasta', '') }}">
+</label>
+
+<label>Contar desde el mes
+  <input name="desde_mes" type="month" required value="{{ formulario.get('desde_mes', '') }}">
+</label>

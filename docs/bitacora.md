@@ -202,3 +202,33 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - `app/rutas.py`: ruta `/exportar.csv` con los mismos filtros que la lista;
   `Content-Disposition: attachment` hace que el navegador lo descargue.
 - Tests: 129 pasan. Probado descargando un CSV real: BOM, `;`, tildes y suma = balance del mes.
+
+## 2026-12-07 — Versión 3: movimientos fijos (sueldo) ✅
+- Pedido del usuario: su **sueldo de ₲ 3.000.000** se cobra todos los meses, normalmente
+  **del 2 al 5**, a veces el 1 o después del 5. **Ningún mes debe quedar sin registrar.**
+- Decisión: **no registrarlo automáticamente** (la fecha real varía); en su lugar,
+  recordatorio con botón y fecha editable.
+- Página nueva **/fijos** (menú "Fijos"): crear, cambiar (ej. un aumento) y quitar fijos.
+  Sirve también para gastos fijos (alquiler...). Quitar un fijo no borra lo ya registrado.
+- En la página principal, al mirar un mes:
+  - Tarjeta "Pendiente en <mes>" mientras el fijo no esté registrado ese mes, con fecha
+    propuesta (hoy en el mes actual; si no, el primer día habitual) y botón "Registrar cobro".
+  - Estado: "proximo" (antes del día 2), "Toca cobrar" (del 2 al 5), "Atrasado" (después).
+  - Aviso arriba (en cualquier mes): "Falta registrar Sueldo de: <meses>", con enlaces.
+    Solo cuenta desde el mes de inicio del fijo, y el mes actual solo tras el día 5.
+- **Cómo sabe que ya se registró:** hay un movimiento del mismo tipo y categoría ese mes
+  (ingreso en "Sueldo"). Extras como el aguinaldo: mejor en otra categoría.
+- Código:
+  - `app/fijos.py` (nuevo, lógica pura): `meses_entre`, `estado_del_mes`, `fecha_sugerida`
+    (no se sale del mes: un 31 en febrero → 28/29), `meses_faltantes`.
+  - `app/db.py`: tabla `fijos` (STRICT; días 1–31 y desde ≤ hasta con CHECK); funciones
+    `agregar_fijo`, `listar_fijos`, `obtener_fijo`, `actualizar_fijo`, `borrar_fijo`,
+    `meses_registrados`.
+  - `app/rutas.py`: `hoy()` (los tests pueden fijar la fecha con la opción `HOY`),
+    `revisar_fijos`, rutas `/fijos`, `/fijos/<id>`, `/fijos/<id>/borrar`, `/fijos/<id>/registrar`.
+  - Plantillas: `fijos.html`, `fijo_editar.html`, `_campos_fijo.html`; tarjeta y aviso en `inicio.html`.
+- **Fecha de "hoy" en los tests:** antes la app usaba `date.today()` directamente; ahora usa
+  `hoy()`, y los tests crean la app con `"HOY": date(2026, 12, 3)` para probar cada caso.
+- Tests: 171 pasan. Probado en el navegador con una base de prueba vacía (crear fijo,
+  tarjeta "Atrasado", registrar con otra fecha → tarjeta y aviso desaparecen).
+- Se creó el fijo **Sueldo** en la base de datos real del usuario (desde diciembre de 2026).

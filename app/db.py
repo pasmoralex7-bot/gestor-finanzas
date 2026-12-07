@@ -47,6 +47,22 @@ def crear_tablas(conexion):
         ) STRICT
         """
     )
+    # Movimientos fijos (por ejemplo el sueldo): se repiten cada mes y la app
+    # recuerda registrarlos. dia_desde/dia_hasta = días habituales (ej. del 2 al 5).
+    conexion.execute(
+        """
+        CREATE TABLE IF NOT EXISTS fijos (
+            id        INTEGER PRIMARY KEY,
+            nombre    TEXT    NOT NULL,
+            tipo      TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
+            categoria TEXT    NOT NULL,
+            monto     INTEGER NOT NULL CHECK (monto > 0),
+            dia_desde INTEGER NOT NULL CHECK (dia_desde BETWEEN 1 AND 31),
+            dia_hasta INTEGER NOT NULL CHECK (dia_hasta BETWEEN dia_desde AND 31),
+            desde_mes TEXT    NOT NULL
+        ) STRICT
+        """
+    )
     conexion.commit()
 
 
@@ -263,3 +279,79 @@ def presupuestos_con_gasto(conexion, mes, categoria=None):
     consulta += " GROUP BY p.categoria ORDER BY p.categoria"
 
     return [dict(fila) for fila in conexion.execute(consulta, valores).fetchall()]
+
+
+# ---------- Movimientos fijos ----------
+
+def _validar_fijo(nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes):
+    """Lanza ValueError con un mensaje claro si algún dato del fijo no es válido."""
+    if not nombre.strip():
+        raise ValueError("El nombre es obligatorio.")
+    if tipo not in TIPOS_VALIDOS:
+        raise ValueError(f"Tipo no válido: {tipo!r}. Debe ser 'ingreso' o 'gasto'.")
+    if not categoria.strip():
+        raise ValueError("La categoría es obligatoria.")
+    if type(monto) is not int or monto <= 0:
+        raise ValueError("El monto debe ser un número entero mayor que cero.")
+    for dia in (dia_desde, dia_hasta):
+        if type(dia) is not int or not 1 <= dia <= 31:
+            raise ValueError("Los días deben ser números del 1 al 31.")
+    if dia_desde > dia_hasta:
+        raise ValueError("El día 'desde' no puede ser mayor que el día 'hasta'.")
+    if not es_mes_valido(desde_mes):
+        raise ValueError(f"Mes no válido: {desde_mes!r}. Formato: AAAA-MM.")
+
+
+def agregar_fijo(conexion, nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes):
+    """Guarda un movimiento fijo nuevo y devuelve su id."""
+    _validar_fijo(nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes)
+    cursor = conexion.execute(
+        "INSERT INTO fijos (nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (nombre.strip(), tipo, categoria.strip(), monto, dia_desde, dia_hasta, desde_mes),
+    )
+    conexion.commit()
+    return cursor.lastrowid
+
+
+def listar_fijos(conexion):
+    """Todos los movimientos fijos, por nombre."""
+    filas = conexion.execute("SELECT * FROM fijos ORDER BY nombre, id").fetchall()
+    return [dict(fila) for fila in filas]
+
+
+def obtener_fijo(conexion, id_fijo):
+    """Un movimiento fijo por su id, o None si no existe."""
+    fila = conexion.execute("SELECT * FROM fijos WHERE id = ?", (id_fijo,)).fetchone()
+    return dict(fila) if fila else None
+
+
+def actualizar_fijo(conexion, id_fijo, nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes):
+    """Cambia un fijo (por ejemplo, un aumento de sueldo). False si el id no existe."""
+    _validar_fijo(nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes)
+    cursor = conexion.execute(
+        "UPDATE fijos SET nombre = ?, tipo = ?, categoria = ?, monto = ?,"
+        " dia_desde = ?, dia_hasta = ?, desde_mes = ? WHERE id = ?",
+        (nombre.strip(), tipo, categoria.strip(), monto, dia_desde, dia_hasta, desde_mes, id_fijo),
+    )
+    conexion.commit()
+    return cursor.rowcount == 1
+
+
+def borrar_fijo(conexion, id_fijo):
+    """Quita un fijo (los movimientos ya registrados se quedan). False si no existía."""
+    cursor = conexion.execute("DELETE FROM fijos WHERE id = ?", (id_fijo,))
+    conexion.commit()
+    return cursor.rowcount == 1
+
+
+def meses_registrados(conexion, tipo, categoria):
+    """Meses ("AAAA-MM") en los que hay al menos un movimiento de ese tipo y categoría.
+
+    Así se sabe si el fijo de un mes ya se registró.
+    """
+    filas = conexion.execute(
+        "SELECT DISTINCT substr(fecha, 1, 7) FROM movimientos WHERE tipo = ? AND categoria = ?",
+        (tipo, categoria),
+    ).fetchall()
+    return {fila[0] for fila in filas}

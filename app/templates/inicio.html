@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 
 {% block contenido %}
+  {% for f in faltantes %}
+    <p class="aviso" role="alert">
+      Falta registrar {{ f.nombre }} de:
+      {% for m in f.meses %}<a href="{{ url_for('inicio', mes=m.mes) }}">{{ m.nombre }}</a>{{ ', ' if not loop.last }}{% endfor %}.
+    </p>
+  {% endfor %}
+
   {% if superados %}
     <p class="aviso" role="alert">
       Superaste el presupuesto de {{ superados | join(', ') }} en {{ nombre_mes }}.
@@ -11,6 +18,32 @@
     <span>Saldo total</span>
     <strong>{{ saldo | guaranies }}</strong>
   </section>
+
+  {% if pendientes %}
+    <section class="pendientes">
+      <p class="etiqueta">Pendiente en {{ nombre_mes }}</p>
+      {% for f in pendientes %}
+        <div class="pendiente {{ f.estado }}">
+          <div class="pendiente-cabecera">
+            <span>{{ f.nombre }}</span>
+            <span class="monto">{{ (f.monto if f.tipo == 'ingreso' else -f.monto) | guaranies }}</span>
+            {% if f.estado == 'atrasado' %}<span class="marca">Atrasado</span>
+            {% elif f.estado == 'toca' %}<span class="marca">Toca cobrar</span>{% endif %}
+            <span class="nota-dias">
+              Normalmente {{ 'el ' ~ f.dia_desde if f.dia_desde == f.dia_hasta else 'del ' ~ f.dia_desde ~ ' al ' ~ f.dia_hasta }}
+            </span>
+          </div>
+          {# La fecha viene propuesta, pero se puede cambiar (por ejemplo, si cobraste el 1 o el 6). #}
+          <form class="en-linea" method="post" action="{{ url_for('registrar_fijo', id_fijo=f.id) }}">
+            <label class="en-linea-etiqueta">Fecha
+              <input type="date" name="fecha" required value="{{ f.fecha }}">
+            </label>
+            <button type="submit">{{ 'Registrar cobro' if f.tipo == 'ingreso' else 'Registrar pago' }}</button>
+          </form>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
 
   <section>
     <h2>Nuevo movimiento</h2>

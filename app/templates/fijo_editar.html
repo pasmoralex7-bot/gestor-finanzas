@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block titulo %}Cambiar movimiento fijo · Gestor de finanzas{% endblock %}
+
+{% block contenido %}
+  <section>
+    <h2>Cambiar movimiento fijo</h2>
+    <p class="nota">Los cambios valen para los próximos registros; los ya registrados no cambian.</p>
+    <form class="campos" method="post" action="{{ url_for('editar_fijo', id_fijo=id_fijo) }}">
+      {% include "_campos_fijo.html" %}
+      <div class="botones">
+        <button type="submit">Guardar cambios</button>
+        <a class="boton-fantasma" href="{{ url_for('fijos') }}">Cancelar</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

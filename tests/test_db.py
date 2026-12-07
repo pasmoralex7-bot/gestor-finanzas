@@ -1,8 +1,11 @@
 import pytest
 
 from app.db import (
+    actualizar_fijo,
     actualizar_movimiento,
+    agregar_fijo,
     agregar_movimiento,
+    borrar_fijo,
     borrar_movimiento,
     borrar_presupuesto,
     calcular_saldo,
@@ -11,8 +14,11 @@ from app.db import (
     gastos_por_categoria,
     guardar_presupuesto,
     listar_categorias,
+    listar_fijos,
     listar_movimientos,
     listar_presupuestos,
+    meses_registrados,
+    obtener_fijo,
     obtener_movimiento,
     presupuestos_con_gasto,
     resumir,
@@ -338,3 +344,69 @@ def test_presupuestos_con_gasto_no_cuenta_ingresos(conexion):
 def test_presupuestos_con_gasto_exige_un_mes_valido(conexion):
     with pytest.raises(ValueError):
         presupuestos_con_gasto(conexion, "2026-13")
+
+
+# --- movimientos fijos ---
+
+SUELDO = ("Sueldo", "ingreso", "Sueldo", 3000000, 2, 5, "2026-12")
+
+
+def test_agregar_y_listar_fijos(conexion):
+    id_ = agregar_fijo(conexion, *SUELDO)
+
+    assert listar_fijos(conexion) == [{
+        "id": id_, "nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo",
+        "monto": 3000000, "dia_desde": 2, "dia_hasta": 5, "desde_mes": "2026-12",
+    }]
+    assert obtener_fijo(conexion, id_)["monto"] == 3000000
+    assert obtener_fijo(conexion, 999) is None
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"nombre": "  "},
+        {"tipo": "regalo"},
+        {"categoria": ""},
+        {"monto": 0},
+        {"monto": 10.5},
+        {"dia_desde": 0},
+        {"dia_hasta": 32},
+        {"dia_desde": 6, "dia_hasta": 5},   # el rango al revés
+        {"desde_mes": "2026-13"},
+    ],
+)
+def test_agregar_fijo_rechaza_datos_invalidos(conexion, cambio):
+    campos = dict(zip(
+        ["nombre", "tipo", "categoria", "monto", "dia_desde", "dia_hasta", "desde_mes"], SUELDO
+    ))
+    campos.update(cambio)
+
+    with pytest.raises(ValueError):
+        agregar_fijo(conexion, **campos)
+    assert listar_fijos(conexion) == []
+
+
+def test_actualizar_fijo_por_ejemplo_un_aumento(conexion):
+    id_ = agregar_fijo(conexion, *SUELDO)
+
+    assert actualizar_fijo(conexion, id_, "Sueldo", "ingreso", "Sueldo", 3000000, 2, 5, "2026-12")
+    assert obtener_fijo(conexion, id_)["monto"] == 3000000
+    assert actualizar_fijo(conexion, 999, *SUELDO) is False
+
+
+def test_borrar_fijo(conexion):
+    id_ = agregar_fijo(conexion, *SUELDO)
+
+    assert borrar_fijo(conexion, id_) is True
+    assert listar_fijos(conexion) == []
+    assert borrar_fijo(conexion, id_) is False
+
+
+def test_meses_registrados_por_tipo_y_categoria(conexion):
+    agregar_movimiento(conexion, "ingreso", 3000000, "2026-12-03", "Sueldo", "")
+    agregar_movimiento(conexion, "ingreso", 3000000, "2027-01-02", "Sueldo", "")
+    agregar_movimiento(conexion, "gasto", 1000, "2027-02-01", "Sueldo", "")     # gasto: no cuenta
+    agregar_movimiento(conexion, "ingreso", 500000, "2027-03-01", "Otros", "")  # otra categoría
+
+    assert meses_registrados(conexion, "ingreso", "Sueldo") == {"2026-12", "2027-01"}

@@ -14,8 +14,11 @@ from flask import (
 )
 
 from app.db import (
+    actualizar_fijo,
     actualizar_movimiento,
+    agregar_fijo,
     agregar_movimiento,
+    borrar_fijo,
     borrar_movimiento,
     borrar_presupuesto,
     calcular_saldo,
@@ -24,14 +27,18 @@ from app.db import (
     gastos_por_categoria,
     guardar_presupuesto,
     listar_categorias,
+    listar_fijos,
     listar_movimientos,
     listar_presupuestos,
+    meses_registrados,
+    obtener_fijo,
     obtener_movimiento,
     presupuestos_con_gasto,
     resumir,
 )
 from app.dinero import formatear_monto, leer_monto, separar_miles
 from app.exportar import generar_csv
+from app.fijos import estado_del_mes, fecha_sugerida, meses_faltantes
 from app.presupuestos import evaluar
 
 # Sugerencias para el campo "categoría" (se puede escribir cualquier otra).
@@ -50,6 +57,12 @@ def nombre_mes(mes):
     """ "2026-12" → "diciembre de 2026" """
     anio, numero = mes.split("-")
     return f"{MESES[int(numero) - 1]} de {anio}"
+
+
+def hoy():
+    """La fecha de hoy. Los tests pueden fijar otra con la opción "HOY" de la app,
+    así se puede probar, por ejemplo, qué pasa el día 3 o el día 7 de un mes."""
+    return current_app.config.get("HOY") or date.today()
 
 
 def obtener_conexion():
@@ -81,6 +94,28 @@ def leer_formulario(datos):
     )
 
 
+def leer_formulario_fijo(datos):
+    """Saca del formulario los datos de un movimiento fijo.
+
+    Devuelve (nombre, tipo, categoria, monto, dia_desde, dia_hasta, desde_mes).
+    Lanza ValueError si el monto o los días no son números; el resto lo valida db.py.
+    """
+    try:
+        dia_desde = int(datos.get("dia_desde", ""))
+        dia_hasta = int(datos.get("dia_hasta", ""))
+    except ValueError:
+        raise ValueError("Los días deben ser números del 1 al 31.") from None
+    return (
+        datos.get("nombre", ""),
+        datos.get("tipo", ""),
+        datos.get("categoria", ""),
+        leer_monto(datos.get("monto", "")),
+        dia_desde,
+        dia_hasta,
+        datos.get("desde_mes", ""),
+    )
+
+
 def leer_filtros():
     """Lee los filtros de la dirección (por ejemplo /?mes=2026-12&categoria=Comida).
 
@@ -92,7 +127,7 @@ def leer_filtros():
     aviso = None
     mes = request.args.get("mes")
     if mes is None:
-        mes = date.today().strftime("%Y-%m")
+        mes = hoy().strftime("%Y-%m")
     elif mes == "":
         mes = None
     elif not es_mes_valido(mes):
@@ -122,6 +157,35 @@ def ir_al_mes_de(fecha):
     return redirect(url_for("inicio", mes=fecha[:7]))
 
 
+def revisar_fijos(conexion, mes):
+    """Revisa los movimientos fijos (por ejemplo el sueldo).
+
+    Devuelve (pendientes, faltantes):
+    - pendientes: los fijos sin registrar en el mes que se está mirando
+      (para la tarjeta con el botón "Registrar").
+    - faltantes: por cada fijo, los meses desde su inicio hasta hoy en los que
+      falta registrarlo (para el aviso de arriba, se mire el mes que se mire).
+    """
+    pendientes, faltantes = [], []
+    for fijo in listar_fijos(conexion):
+        registrados = meses_registrados(conexion, fijo["tipo"], fijo["categoria"])
+
+        faltan = meses_faltantes(fijo, registrados, hoy())
+        if faltan:
+            faltantes.append({
+                "nombre": fijo["nombre"],
+                "meses": [{"mes": m, "nombre": nombre_mes(m)} for m in faltan],
+            })
+
+        if mes and mes >= fijo["desde_mes"] and mes not in registrados:
+            pendientes.append(dict(
+                fijo,
+                estado=estado_del_mes(fijo, mes, hoy()),
+                fecha=fecha_sugerida(fijo, mes, hoy()),
+            ))
+    return pendientes, faltantes
+
+
 def mostrar_inicio(formulario=None, error=None, codigo=200):
     """Dibuja la página principal: saldo, formulario, filtros y movimientos."""
     conexion = obtener_conexion()
@@ -134,9 +198,10 @@ def mostrar_inicio(formulario=None, error=None, codigo=200):
             evaluar(p["categoria"], p["presupuesto"], p["gastado"])
             for p in presupuestos_con_gasto(conexion, mes, categoria)
         ]
+    pendientes, faltantes = revisar_fijos(conexion, mes)
     if formulario is None:
         # Valores iniciales del formulario: un gasto con fecha de hoy.
-        formulario = {"tipo": "gasto", "fecha": date.today().isoformat()}
+        formulario = {"tipo": "gasto", "fecha": hoy().isoformat()}
 
     html = render_template(
         "inicio.html",
@@ -157,6 +222,8 @@ def mostrar_inicio(formulario=None, error=None, codigo=200):
         hay_movimientos=bool(categorias_usadas),
         presupuestos=presupuestos,
         superados=[p["categoria"] for p in presupuestos if p["estado"] == "superado"],
+        pendientes=pendientes,
+        faltantes=faltantes,
     )
     return html, codigo
 
@@ -187,6 +254,34 @@ def mostrar_presupuestos(error=None, formulario=None, codigo=200):
         categorias=sugerencias,
         error=error,
         formulario=formulario or {},
+    )
+    return html, codigo
+
+
+def mostrar_fijos(error=None, formulario=None, codigo=200):
+    """Dibuja la página de movimientos fijos: los que hay y el formulario para añadir."""
+    conexion = obtener_conexion()
+    if formulario is None:
+        formulario = {"tipo": "ingreso", "dia_desde": 1, "dia_hasta": 1,
+                      "desde_mes": hoy().strftime("%Y-%m")}
+    html = render_template(
+        "fijos.html",
+        fijos=[dict(f, nombre_desde=nombre_mes(f["desde_mes"])) for f in listar_fijos(conexion)],
+        categorias=sorted(set(listar_categorias(conexion)) | set(CATEGORIAS_SUGERIDAS)),
+        error=error,
+        formulario=formulario,
+    )
+    return html, codigo
+
+
+def mostrar_edicion_fijo(id_fijo, formulario, error=None, codigo=200):
+    """Dibuja la página para cambiar un movimiento fijo."""
+    html = render_template(
+        "fijo_editar.html",
+        id_fijo=id_fijo,
+        formulario=formulario,
+        error=error,
+        categorias=sorted(set(listar_categorias(obtener_conexion())) | set(CATEGORIAS_SUGERIDAS)),
     )
     return html, codigo
 
@@ -251,6 +346,55 @@ def registrar_rutas(app):
             # "attachment" hace que el navegador lo descargue en vez de mostrarlo.
             headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
         )
+
+    # ---------- Movimientos fijos ----------
+
+    @app.route("/fijos", methods=["GET", "POST"])
+    def fijos():
+        if request.method == "GET":
+            return mostrar_fijos()
+        try:
+            agregar_fijo(obtener_conexion(), *leer_formulario_fijo(request.form))
+        except ValueError as error:
+            return mostrar_fijos(str(error), request.form, codigo=400)
+        return redirect(url_for("fijos"))
+
+    @app.route("/fijos/<int:id_fijo>", methods=["GET", "POST"])
+    def editar_fijo(id_fijo):
+        conexion = obtener_conexion()
+        fijo = obtener_fijo(conexion, id_fijo)
+        if fijo is None:
+            abort(404)
+        if request.method == "GET":
+            formulario = dict(fijo, monto=separar_miles(fijo["monto"]))
+            return mostrar_edicion_fijo(id_fijo, formulario)
+        try:
+            actualizar_fijo(conexion, id_fijo, *leer_formulario_fijo(request.form))
+        except ValueError as error:
+            return mostrar_edicion_fijo(id_fijo, request.form, str(error), codigo=400)
+        return redirect(url_for("fijos"))
+
+    @app.route("/fijos/<int:id_fijo>/borrar", methods=["POST"])
+    def borrar_fijo_web(id_fijo):
+        if not borrar_fijo(obtener_conexion(), id_fijo):
+            abort(404)
+        return redirect(url_for("fijos"))
+
+    @app.route("/fijos/<int:id_fijo>/registrar", methods=["POST"])
+    def registrar_fijo(id_fijo):
+        """El botón "Registrar" de la tarjeta: crea el movimiento con la fecha elegida."""
+        conexion = obtener_conexion()
+        fijo = obtener_fijo(conexion, id_fijo)
+        if fijo is None:
+            abort(404)
+        fecha = request.form.get("fecha", "")
+        try:
+            agregar_movimiento(
+                conexion, fijo["tipo"], fijo["monto"], fecha, fijo["categoria"], fijo["nombre"]
+            )
+        except ValueError as error:
+            return mostrar_inicio(error=str(error), codigo=400)
+        return ir_al_mes_de(fecha)
 
     # ---------- Presupuestos ----------
 

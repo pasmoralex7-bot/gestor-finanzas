@@ -248,6 +248,19 @@ form.filtros .descargar { margin-left: auto; } /* a la derecha, separado de los 
 }
 .presupuesto.superado .marca { color: var(--gasto); border-color: var(--gasto); }
 
+/* ---------- Movimientos fijos pendientes (tarjeta "Registrar cobro") ---------- */
+
+.pendientes { display: grid; gap: 16px; }
+.pendientes .etiqueta { margin: 0; }
+.pendiente { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+.pendiente-cabecera { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
+.pendiente-cabecera .monto { font-size: 24px; color: var(--ingreso); }
+.pendiente.gasto .pendiente-cabecera .monto { color: var(--gasto); }
+.nota-dias { font-size: 14px; color: var(--ceniza); }
+.pendiente.atrasado .marca { color: var(--gasto); border-color: var(--gasto); }
+.en-linea-etiqueta { flex-direction: row; align-items: center; gap: 8px; }
+.aviso a { color: inherit; }
+
 /* Página de presupuestos */
 .nota { margin: -8px 0 16px; color: var(--ceniza); }
 form.en-linea { display: flex; gap: 8px; align-items: center; }
