@@ -639,3 +639,17 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - `.python-version` = 3.14 (Vercel usaría 3.12 por defecto).
 - 321 tests pasan (16 nuevos: `tests/test_produccion.py` y los de invitación), cobertura 100 %,
   Bandit sin avisos.
+
+## 2026-12-08 — Publicación, fase 4 (2/4): la beta, en internet
+- Publicada en https://gestor-finanzas-dusky.vercel.app (Vercel Hobby, región `gru1`).
+- Primer intento: error 500 `FUNCTION_INVOCATION_FAILED`. En **Logs** del proyecto:
+  `RuntimeError: Falta CODIGO_INVITACION` (la protección de `preparar_produccion` funcionó).
+  Causa: se usó **Import .env** con el `.env` local, que subió `TEST_DATABASE_URL` y la
+  clave local, y no tenía el código. Solución: cargar a mano solo `DATABASE_URL`
+  (transaction pooler, 6543), `SECRET_KEY` (nueva) y `CODIGO_INVITACION`, borrar
+  `TEST_DATABASE_URL` y **Redeploy** (las variables solo se aplican al volver a publicar).
+  Lección: nunca usar "Import .env" con el `.env` de la computadora.
+- Comprobado: todas las cabeceras de seguridad, cookie `Secure; HttpOnly; SameSite=Lax`,
+  HSTS, "Crear cuenta" pide el código. Con una cuenta temporal inventada (borrada después):
+  crear cuenta 0,76 s; inicio, fijos, presupuestos, evolución y CSV 0,25-0,31 s (más rápido
+  que la app local, porque Vercel está al lado de Supabase).

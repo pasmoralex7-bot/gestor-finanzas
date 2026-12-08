@@ -22,9 +22,10 @@ Fase 4 aprobada (2026-12-08) con **Vercel** (Hobby, región São Paulo `gru1`), 
 servidor con gunicorn. Pasos:
 1. ✅ Preparar la app (`wsgi.py`, `vercel.json`, modo PRODUCCION, HSTS, `public/static`,
    código de invitación, consultas no preparadas para el transaction pooler).
-2. El usuario crea la cuenta de Vercel, importa el repositorio y carga las variables
+2. ✅ Cuenta de Vercel, repositorio importado y variables cargadas
    (`DATABASE_URL` del transaction pooler, `SECRET_KEY`, `CODIGO_INVITACION`).
-3. Comprobar el sitio publicado (celular y computadora, tiempos, cabeceras).
+   Publicada en https://gestor-finanzas-dusky.vercel.app
+3. ✅ Comprobado (tiempos y cabeceras). Falta que el usuario la pruebe desde el celular.
 4. Testers con datos inventados; errores en GitHub Issues (plantilla).
 
 ## Fases
