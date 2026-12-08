@@ -9,6 +9,8 @@ Los requisitos están en `docs/requisitos.md`.
   cuentas (Flask-Login, `app/cuentas.py`): toda página nueva pide sesión automáticamente.
 - Cada cuenta ve solo lo suyo: **toda función de `app/db.py` recibe `id_usuario` y filtra
   por él**; en las rutas se pasa `usuario_actual()`. Una consulta nueva sin ese filtro es un error.
+  Una página nueva con un id en la dirección debe sumarse a `intentos_de_beto` en
+  `tests/test_aislamiento.py` (un test lo exige).
 - Una sola moneda: guaraníes (₲). Se muestran con punto de miles: ₲ 150.000.
 - Tecnología: Python 3.14 + Flask (web) + SQLite (base de datos, archivo en `datos/`) + pytest (tests).
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).

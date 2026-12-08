@@ -521,3 +521,20 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   git) y ensayo sobre otra copia (todo quedó en la cuenta 1; `integrity_check` ok).
 - Tests: `tests/test_db.py` usa una cuenta de prueba (`USUARIO`); tests nuevos de datos
   separados, de no poder tocar lo ajeno y de las dos migraciones. 275 pasan, cobertura 100 %.
+
+## 2026-12-08 — Publicación, fase 2 (3/3): tests de aislamiento entre cuentas
+- `tests/test_aislamiento.py`: "Ana" y "Beto" (datos inventados) usan la misma app desde
+  las páginas. Ana guarda un movimiento, un fijo, su sueldo y un presupuesto con un texto
+  y un monto únicos.
+  - Beto no ve ese texto ni ese monto en ninguna página (inicio, filtros, fijos,
+    presupuestos, evolución, CSV) y empieza con "Registrar salario".
+  - Beto escribe a mano las direcciones de lo de Ana (ver, editar, borrar, cobrar el fijo,
+    borrar el presupuesto): todo da 404 y los datos de Ana quedan idénticos.
+  - Lo que guarda Beto no le llega a Ana; salir y entrar con otra cuenta no deja restos.
+  - **Guardia:** un test recorre todas las páginas de la app y falla si alguna con un id
+    en la dirección no está en la lista de intentos de Beto. Comprobado quitando una a
+    propósito: el test falla y nombra la página que falta.
+- Primer intento: falló un caso que no era una fuga. Al filtrar por la categoría de Ana, el
+  título repite lo que Beto escribió en la dirección (su propio texto); se separó en un
+  test que comprueba que no aparece ningún movimiento ni monto.
+- Tests: 289 pasan, cobertura 100 %. **Fase 2 terminada.**
