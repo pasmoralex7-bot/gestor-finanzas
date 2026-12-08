@@ -21,6 +21,7 @@
         <details class="cobrar"{% if error_salario %} open{% endif %}>
           <summary>Registrar salario</summary>
           <form method="post" action="{{ url_for('registrar_salario') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {% if error_salario %}<p class="error">{{ error_salario }}</p>{% endif %}
             <label>Monto de tu salario (₲)
               <input name="monto" inputmode="numeric" placeholder="3.000.000" required>
@@ -47,6 +48,7 @@
             <details class="cobrar"{% if error_de_este %} open{% endif %}>
               <summary>{{ b.texto }}</summary>
               <form method="post" action="{{ url_for('registrar_fijo', id_fijo=b.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 {% if error_de_este %}<p class="error">{{ error_cobro.mensaje }}</p>{% endif %}
                 <label>{{ b.etiqueta_fecha }}
                   <input type="date" name="fecha" required value="{{ b.fecha }}"
@@ -71,6 +73,7 @@
   <section>
     <h2>Nuevo movimiento</h2>
     <form class="campos" method="post" action="{{ url_for('nuevo') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% include "_campos.html" %}
       <button type="submit">Guardar</button>
     </form>
@@ -176,6 +179,7 @@
                 {# confirm() muestra "¿Seguro?"; si se pulsa Cancelar, no se envía. #}
                 <form method="post" action="{{ url_for('borrar', id_movimiento=m.id) }}"
                       onsubmit="return confirm('¿Borrar este movimiento? No se puede deshacer.');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="borrar">Borrar</button>
                 </form>
               </td>

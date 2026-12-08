@@ -9,6 +9,8 @@ Los requisitos están en `docs/requisitos.md`.
 - Una sola moneda: guaraníes (₲). Se muestran con punto de miles: ₲ 150.000.
 - Tecnología: Python 3.14 + Flask (web) + SQLite (base de datos, archivo en `datos/`) + pytest (tests).
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
+- Seguridad: Flask-WTF (CSRF en todos los formularios POST) y python-dotenv (lee `.env`).
+  La clave secreta (`SECRET_KEY`) vive en `.env`, se crea sola si falta y nunca va a git.
 - Chart.js 4.6.3 (gráficos) guardado en `app/static/vendor/` (sin CDN: funciona sin internet).
 
 ## Estado

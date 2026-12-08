@@ -4,6 +4,10 @@ import pytest
 
 from app import create_app
 
+# Opciones de la app en los tests. La protección CSRF se apaga para no tener que
+# copiar el código de seguridad en cada envío; los tests de "Seguridad" la encienden.
+CONFIG_DE_PRUEBA = {"TESTING": True, "SECRET_KEY": "clave-de-pruebas", "WTF_CSRF_ENABLED": False}
+
 
 @pytest.fixture
 def cliente(tmp_path):
@@ -11,7 +15,7 @@ def cliente(tmp_path):
 
     El "test client" simula un navegador sin abrir ninguno de verdad.
     """
-    app = create_app({"TESTING": True, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
+    app = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
     return app.test_client()
 
 
@@ -473,7 +477,7 @@ def test_el_boton_de_descarga_con_todos_los_meses(cliente):
 def cliente_el_dia(tmp_path):
     """Crea un cliente como si hoy fuera `hoy` (así los tests no dependen de la fecha real)."""
     def crear(hoy):
-        app = create_app({"TESTING": True, "BASE_DE_DATOS": tmp_path / "prueba.sqlite", "HOY": hoy})
+        app = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": tmp_path / "prueba.sqlite", "HOY": hoy})
         return app.test_client()
     return crear
 
@@ -1014,3 +1018,77 @@ def test_editar_fijo_con_datos_invalidos_muestra_error_y_no_cambia(cliente):
 
 def test_borrar_fijo_inexistente_da_404(cliente):
     assert cliente.post("/fijos/999/borrar").status_code == 404
+
+
+# ---------- Seguridad: CSRF y ajustes de producción ----------
+
+import re
+
+
+@pytest.fixture
+def cliente_con_csrf(tmp_path):
+    """Una app con la protección CSRF encendida, como la real."""
+    config = {**CONFIG_DE_PRUEBA, "WTF_CSRF_ENABLED": True, "BASE_DE_DATOS": tmp_path / "p.sqlite"}
+    return create_app(config).test_client()
+
+
+def codigo_csrf(html):
+    """El código de seguridad oculto que la página puso en sus formularios."""
+    return re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
+
+
+def test_un_envio_sin_codigo_csrf_se_rechaza(cliente_con_csrf):
+    respuesta = cliente_con_csrf.post("/nuevo", data={
+        "tipo": "gasto", "monto": "45.000", "fecha": "2026-12-07", "categoria": "Comida",
+    })
+
+    assert respuesta.status_code == 400
+    assert "Todavía no hay movimientos" in cliente_con_csrf.get("/?mes=").get_data(as_text=True)
+
+
+def test_un_envio_con_el_codigo_csrf_funciona(cliente_con_csrf):
+    codigo = codigo_csrf(cliente_con_csrf.get("/").get_data(as_text=True))
+
+    respuesta = cliente_con_csrf.post("/nuevo", data={
+        "csrf_token": codigo, "tipo": "gasto", "monto": "45.000", "fecha": "2026-12-07",
+        "categoria": "Comida", "descripcion": "",
+    })
+
+    assert respuesta.status_code == 302              # guardado: redirige a la lista
+
+
+def test_todos_los_formularios_post_llevan_el_codigo_csrf(cliente_con_csrf):
+    # Datos para que aparezcan todos los formularios (editar, borrar, cobrar, presupuestos...).
+    app = cliente_con_csrf.application
+    from app.db import agregar_fijo, agregar_movimiento, conectar, guardar_presupuesto
+    con = conectar(app.config["BASE_DE_DATOS"])
+    id_mov = agregar_movimiento(con, "gasto", 45000, "2026-12-07", "Comida", "")
+    id_fijo = agregar_fijo(con, "Alquiler", "gasto", "Vivienda", 1500000, "2026-12")
+    guardar_presupuesto(con, "Comida", 800000)
+    con.close()
+
+    paginas = ["/?mes=2026-12", "/fijos", "/presupuestos", f"/editar/{id_mov}", f"/fijos/{id_fijo}"]
+    total = 0
+    for pagina in paginas:
+        html = cliente_con_csrf.get(pagina).get_data(as_text=True)
+        formularios = re.findall(r'<form[^>]*method="post"[^>]*>(.*?)</form>', html, re.S)
+        assert formularios, pagina
+        for formulario in formularios:
+            assert 'name="csrf_token"' in formulario, pagina
+        total += len(formularios)
+    assert total >= 10
+
+
+def test_la_app_rechaza_envios_demasiado_grandes(cliente):
+    respuesta = cliente.post("/nuevo", data={"descripcion": "x" * (2 * 1024 * 1024)})
+
+    assert respuesta.status_code == 413              # "demasiado grande"
+
+
+def test_ajustes_de_produccion(cliente):
+    config = cliente.application.config
+
+    assert config["MAX_CONTENT_LENGTH"] == 1024 * 1024
+    assert config["SESSION_COOKIE_HTTPONLY"] is True     # el JavaScript no puede leer la cookie
+    assert config["SESSION_COOKIE_SAMESITE"] == "Lax"    # otras webs no la envían en formularios
+    assert cliente.application.debug is False

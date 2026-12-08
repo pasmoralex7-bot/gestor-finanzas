@@ -7,9 +7,15 @@ from flask import Flask
 from app.db import conectar, crear_tablas
 from app.dinero import formatear_monto
 from app.rutas import registrar_rutas
+from app.seguridad import clave_secreta, csrf
+
+RAIZ = Path(__file__).resolve().parent.parent
 
 # Archivo de datos real: carpeta datos/ en la raíz del proyecto (ignorada por git).
-BASE_DE_DATOS_REAL = Path(__file__).resolve().parent.parent / "datos" / "finanzas.sqlite"
+BASE_DE_DATOS_REAL = RAIZ / "datos" / "finanzas.sqlite"
+
+# Archivo con la clave secreta (ignorado por git). Se crea solo si no existe.
+ARCHIVO_ENV = RAIZ / ".env"
 
 
 def create_app(config=None):
@@ -20,8 +26,17 @@ def create_app(config=None):
     """
     app = Flask(__name__)
     app.config["BASE_DE_DATOS"] = BASE_DE_DATOS_REAL
+    # Ajustes de seguridad (valen en producción y al programar):
+    # - Nada de lo que se envía en un formulario puede pasar de 1 MB.
+    # - La cookie de la app no viaja en formularios enviados desde otras webs (Lax).
+    #   (Que el JavaScript no pueda leerla, SESSION_COOKIE_HTTPONLY, ya viene activado.)
+    app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     if config:
         app.config.update(config)
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = clave_secreta(ARCHIVO_ENV)
+    csrf.init_app(app)
 
     # Crear la carpeta y la tabla si todavía no existen.
     ruta = Path(app.config["BASE_DE_DATOS"])

@@ -409,3 +409,23 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   (configuración por defecto). El escaneo de secretos y el bloqueo al subir ya venían
   activados (GitHub los activa en repositorios públicos).
 - Tests: 217 pasan.
+
+## 2026-12-08 — Publicación, fase 1 (1/3): clave secreta, CSRF y ajustes de producción
+- CodeQL (activado ayer): primer análisis terminado, 0 alertas. Dependabot: 0 alertas.
+- Dependencias nuevas: **Flask-WTF** (protección CSRF; trae WTForms) y **python-dotenv**
+  (lee el archivo `.env`). Se consultó su documentación actual antes de usarlas.
+- **Clave secreta** (`app/seguridad.py`, `clave_secreta`): se toma del entorno; si no, del
+  `.env`; si no existe, se genera al azar (`secrets.token_hex(32)`) y se agrega al `.env`,
+  para que sea la misma en cada arranque. El `.env` se carga explícitamente al crear la app
+  (el comando `flask` solo lo carga por su cuenta; en un servidor de producción no).
+  Los tests pasan su propia clave, así que nunca crean un `.env` real.
+- **CSRF** (`CSRFProtect`): los 11 formularios POST llevan
+  `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`. Un envío sin el
+  código se rechaza (400). En los tests se apaga con `WTF_CSRF_ENABLED=False` salvo en los
+  de seguridad, que comprueban el rechazo, el envío correcto y que ningún formulario
+  POST de ninguna página se quede sin el código.
+- **Ajustes:** `MAX_CONTENT_LENGTH` = 1 MB (más grande → 413), cookie con
+  `SameSite=Lax` (`HttpOnly` ya venía activado), debug apagado salvo con `--debug`.
+- Probado en el navegador con la protección encendida: registrar salario, cobrar,
+  nuevo gasto, borrar y presupuestos.
+- Tests: 226 pasan.
