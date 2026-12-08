@@ -14,16 +14,26 @@
     <header class="cabecera">
       <h1><a href="{{ url_for('inicio') }}">Gestor de finanzas</a></h1>
       <nav>
-        <a class="boton-fantasma" href="{{ url_for('inicio') }}">Movimientos</a>
-        <a class="boton-fantasma" href="{{ url_for('fijos') }}">Fijos</a>
-        <a class="boton-fantasma" href="{{ url_for('evolucion') }}">Evolución</a>
-        <a class="boton-fantasma" href="{{ url_for('presupuestos') }}">Presupuestos</a>
+        {% if current_user.is_authenticated %}
+          <a class="boton-fantasma" href="{{ url_for('inicio') }}">Movimientos</a>
+          <a class="boton-fantasma" href="{{ url_for('fijos') }}">Fijos</a>
+          <a class="boton-fantasma" href="{{ url_for('evolucion') }}">Evolución</a>
+          <a class="boton-fantasma" href="{{ url_for('presupuestos') }}">Presupuestos</a>
+        {% endif %}
         {# Interruptor del modo oscuro. Oculto hasta que tema.js marca su estado (aria-checked). #}
         <button type="button" class="interruptor" id="cambiar-tema" role="switch"
                 aria-checked="false" hidden>
           <span class="interruptor-texto">Modo oscuro</span>
           <span class="interruptor-pista" aria-hidden="true"><span class="interruptor-bola"></span></span>
         </button>
+        {% if current_user.is_authenticated %}
+          {# Salir con un botón (POST): un enlace de otra web no puede cerrar la sesión. #}
+          <form class="salir" method="post" action="{{ url_for('salir') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <span class="nota-chica">{{ current_user.correo }}</span>
+            <button type="submit" class="boton-fantasma">Salir</button>
+          </form>
+        {% endif %}
       </nav>
     </header>
     {% block contenido %}{% endblock %}

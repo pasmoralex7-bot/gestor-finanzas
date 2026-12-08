@@ -5,7 +5,8 @@ Aplicación para registrar mis ingresos y gastos y ver el estado de mis finanzas
 Los requisitos están en `docs/requisitos.md`.
 
 ## Decisiones (tomadas el 2026-12-07)
-- App web local (se usa en el navegador), un solo usuario, sin login.
+- App web local (se usa en el navegador). Desde la fase 2 del plan de publicación tiene
+  cuentas (Flask-Login, `app/cuentas.py`): toda página nueva pide sesión automáticamente.
 - Una sola moneda: guaraníes (₲). Se muestran con punto de miles: ₲ 150.000.
 - Tecnología: Python 3.14 + Flask (web) + SQLite (base de datos, archivo en `datos/`) + pytest (tests).
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
@@ -45,7 +46,7 @@ Los requisitos están en `docs/requisitos.md`.
 
 ## Comandos
 - Ejecutar: `uv run flask --app app run --debug` y abrir http://127.0.0.1:5000
-- Tests: `uv run pytest`
+- Tests: `uv run pytest` (los de la web entran con una cuenta de prueba: `tests/ayudas.py`)
 - Cobertura de los tests: `uv run pytest --cov=app --cov-report=term-missing` (hoy 100 %)
 - Plan de publicación (fases, una a la vez y con aprobación): `docs/plan-publicacion.md`
 

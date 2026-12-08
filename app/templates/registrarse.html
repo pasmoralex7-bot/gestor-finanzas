@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block titulo %}Crear cuenta · Gestor de finanzas{% endblock %}
+
+{% block contenido %}
+  <section class="cuenta">
+    <h2>Crear cuenta</h2>
+    <form class="campos cuenta-campos" method="post" action="{{ url_for('registrarse') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if error %}
+        <p class="error">{{ error }}</p>
+      {% endif %}
+
+      <label>Correo
+        <input type="email" name="correo" autocomplete="username" required autofocus
+               value="{{ correo }}">
+      </label>
+
+      <label>Contraseña (al menos 8 caracteres)
+        <input type="password" name="clave" autocomplete="new-password" required minlength="8">
+      </label>
+
+      <label>Repetir contraseña
+        <input type="password" name="repetir" autocomplete="new-password" required minlength="8">
+      </label>
+
+      <button type="submit">Crear cuenta</button>
+    </form>
+    <p class="nota-chica">¿Ya tienes cuenta? <a href="{{ url_for('entrar') }}">Entrar</a></p>
+  </section>
+{% endblock %}

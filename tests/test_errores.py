@@ -3,6 +3,7 @@
 import pytest
 
 from app import create_app
+from tests.ayudas import cliente_con_sesion
 
 CONFIG = {"TESTING": True, "SECRET_KEY": "clave-de-pruebas", "WTF_CSRF_ENABLED": False}
 
@@ -10,7 +11,7 @@ CONFIG = {"TESTING": True, "SECRET_KEY": "clave-de-pruebas", "WTF_CSRF_ENABLED":
 @pytest.fixture
 def cliente(tmp_path):
     app = create_app({**CONFIG, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
-    return app.test_client()
+    return cliente_con_sesion(app)
 
 
 def es_pagina_de_error_propia(respuesta, codigo, frase):
@@ -46,7 +47,7 @@ def test_envio_demasiado_grande_da_413_propio(cliente):
 def test_formulario_sin_codigo_de_seguridad_da_400_propio(tmp_path):
     app = create_app({"TESTING": True, "SECRET_KEY": "clave-de-pruebas",
                       "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
-    respuesta = app.test_client().post("/nuevo", data={"monto": "1.000"})
+    respuesta = cliente_con_sesion(app).post("/nuevo", data={"monto": "1.000"})
     html = es_pagina_de_error_propia(respuesta, 400, "El formulario caducó")
     assert "CSRF token" not in html               # sin el motivo técnico en inglés
 
@@ -60,6 +61,6 @@ def test_error_inesperado_da_500_sin_detalles(tmp_path):
         raise RuntimeError("detalle interno secreto")
 
     app.add_url_rule("/falla", "falla", falla)
-    html = es_pagina_de_error_propia(app.test_client().get("/falla"), 500, "Algo salió mal")
+    html = es_pagina_de_error_propia(cliente_con_sesion(app).get("/falla"), 500, "Algo salió mal")
     assert "detalle interno secreto" not in html
     assert "RuntimeError" not in html

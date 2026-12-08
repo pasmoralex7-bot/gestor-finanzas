@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 
 from app import create_app
+from tests.ayudas import cliente_con_sesion
 
 # Opciones de la app en los tests. La protección CSRF se apaga para no tener que
 # copiar el código de seguridad en cada envío; los tests de "Seguridad" la encienden.
@@ -16,7 +17,7 @@ def cliente(tmp_path):
     El "test client" simula un navegador sin abrir ninguno de verdad.
     """
     app = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
-    return app.test_client()
+    return cliente_con_sesion(app)   # ya entró con una cuenta de prueba
 
 
 def registrar(cliente, **cambios):
@@ -478,7 +479,7 @@ def cliente_el_dia(tmp_path):
     """Crea un cliente como si hoy fuera `hoy` (así los tests no dependen de la fecha real)."""
     def crear(hoy):
         app = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": tmp_path / "prueba.sqlite", "HOY": hoy})
-        return app.test_client()
+        return cliente_con_sesion(app)
     return crear
 
 
@@ -1034,7 +1035,7 @@ import re
 def cliente_con_csrf(tmp_path):
     """Una app con la protección CSRF encendida, como la real."""
     config = {**CONFIG_DE_PRUEBA, "WTF_CSRF_ENABLED": True, "BASE_DE_DATOS": tmp_path / "p.sqlite"}
-    return create_app(config).test_client()
+    return cliente_con_sesion(create_app(config))
 
 
 def codigo_csrf(html):

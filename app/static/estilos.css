@@ -85,7 +85,9 @@ main {
   gap: 16px;
   margin-bottom: 32px;
 }
-.cabecera nav { display: flex; gap: 8px; }
+.cabecera nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Correo de la cuenta y botón "Salir", al final del menú */
+form.salir { display: flex; align-items: center; gap: 8px; margin: 0; }
 
 h1 {
   margin: 0;
@@ -160,6 +162,12 @@ input:hover, select:hover { border-color: var(--ceniza); }
 
 /* Foco del teclado: contorno tinta, bien visible sobre blanco y sobre el azul */
 :focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+
+/* Entrar y Crear cuenta: un solo campo por fila, en una columna angosta */
+.cuenta { max-width: 420px; }
+form.cuenta-campos { grid-template-columns: 1fr; }
+label.casilla { flex-direction: row; align-items: center; gap: 8px; }
+label.casilla input { height: auto; accent-color: var(--acento); }
 
 /* ---------- Botones y enlaces ---------- */
 

@@ -5,6 +5,7 @@ description = "Gestor de finanzas personales (web local)"
 requires-python = ">=3.12"
 dependencies = [
     "flask>=3.1.3",
+    "flask-login>=0.6.3",
     "flask-wtf>=1.3.0",
     "python-dotenv>=1.2.4",
 ]
@@ -12,6 +13,9 @@ dependencies = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Aviso interno de Flask-Login 0.6.3 (usa una función de fechas antigua). No es de este
+# proyecto ni afecta a la app; se quitará cuando Flask-Login lo corrija.
+filterwarnings = ["ignore:datetime.datetime.utcnow:DeprecationWarning:flask_login"]
 
 [dependency-groups]
 dev = [

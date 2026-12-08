@@ -61,6 +61,19 @@ def crear_tablas(conexion):
         ) STRICT
         """
     )
+    # Cuentas de usuario. La contraseña nunca se guarda: solo su "huella" cifrada
+    # (clave_hash), de la que no se puede volver a la contraseña.
+    # COLLATE NOCASE: "Ana@x.com" y "ana@x.com" cuentan como el mismo correo.
+    conexion.execute(
+        """
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id         INTEGER PRIMARY KEY,
+            correo     TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+            clave_hash TEXT    NOT NULL,
+            creado     TEXT    NOT NULL
+        ) STRICT
+        """
+    )
     conexion.commit()
 
 
@@ -413,3 +426,30 @@ def totales_por_mes(conexion, desde, hasta):
         (desde, hasta),
     ).fetchall()
     return {fila["mes"]: {"ingresos": fila["ingresos"], "gastos": fila["gastos"]} for fila in filas}
+
+
+# ---------- Usuarios ----------
+
+def crear_usuario(conexion, correo, clave_hash):
+    """Guarda una cuenta nueva y devuelve su id.
+
+    Si el correo ya existe, SQLite lanza sqlite3.IntegrityError (lo impide el UNIQUE).
+    """
+    cursor = conexion.execute(
+        "INSERT INTO usuarios (correo, clave_hash, creado) VALUES (?, ?, ?)",
+        (correo, clave_hash, date.today().isoformat()),
+    )
+    conexion.commit()
+    return cursor.lastrowid
+
+
+def obtener_usuario(conexion, id_usuario):
+    """La cuenta con ese id, o None si no existe."""
+    fila = conexion.execute("SELECT * FROM usuarios WHERE id = ?", (id_usuario,)).fetchone()
+    return dict(fila) if fila else None
+
+
+def buscar_usuario_por_correo(conexion, correo):
+    """La cuenta con ese correo (sin distinguir mayúsculas), o None."""
+    fila = conexion.execute("SELECT * FROM usuarios WHERE correo = ?", (correo,)).fetchone()
+    return dict(fila) if fila else None

@@ -37,6 +37,9 @@ Las dependencias se gestionan con [uv](https://docs.astral.sh/uv/).
   ```
   y abrir http://127.0.0.1:5000.
 
+La primera vez, crear una cuenta en "Crear cuenta" (correo y contraseña). Las contraseñas
+se guardan cifradas.
+
 Para programar (recarga sola con cada cambio): `uv run flask --app app run --debug`
 
 ## Tests

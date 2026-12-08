@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titulo %}Entrar · Gestor de finanzas{% endblock %}
+
+{% block contenido %}
+  <section class="cuenta">
+    <h2>Entrar</h2>
+    <form class="campos cuenta-campos" method="post" action="{{ url_for('entrar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if error %}
+        <p class="error">{{ error }}</p>
+      {% endif %}
+
+      <label>Correo
+        <input type="email" name="correo" autocomplete="username" required autofocus
+               value="{{ correo }}">
+      </label>
+
+      <label>Contraseña
+        <input type="password" name="clave" autocomplete="current-password" required>
+      </label>
+
+      <label class="casilla">
+        <input type="checkbox" name="recordar" value="si">
+        Mantener la sesión iniciada (30 días)
+      </label>
+
+      <button type="submit">Entrar</button>
+    </form>
+    <p class="nota-chica">¿No tienes cuenta? <a href="{{ url_for('registrarse') }}">Crear una</a></p>
+  </section>
+{% endblock %}

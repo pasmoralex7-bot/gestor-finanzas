@@ -4,6 +4,7 @@ from pathlib import Path
 
 from flask import Flask
 
+from app.cuentas import registrar_cuentas
 from app.db import conectar, crear_tablas
 from app.dinero import formatear_monto
 from app.errores import registrar_errores
@@ -51,5 +52,6 @@ def create_app(config=None):
     app.add_template_filter(formatear_monto, "guaranies")
 
     registrar_rutas(app)
+    registrar_cuentas(app)
     registrar_errores(app)
     return app

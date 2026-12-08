@@ -457,3 +457,33 @@ def test_totales_por_mes_respeta_el_rango(con_datos):
 def test_totales_por_mes_rechaza_meses_invalidos(conexion):
     with pytest.raises(ValueError, match="Mes no válido"):
         totales_por_mes(conexion, "2026-13", "2026-12")
+
+
+# ---------- Usuarios ----------
+
+import sqlite3
+
+from app.db import buscar_usuario_por_correo, crear_usuario, obtener_usuario
+
+
+def test_crear_y_obtener_un_usuario(conexion):
+    id_usuario = crear_usuario(conexion, "persona@ejemplo.com", "hash-inventado")
+
+    usuario = obtener_usuario(conexion, id_usuario)
+    assert usuario["correo"] == "persona@ejemplo.com"
+    assert usuario["clave_hash"] == "hash-inventado"
+
+
+def test_buscar_usuario_por_correo_no_distingue_mayusculas(conexion):
+    id_usuario = crear_usuario(conexion, "persona@ejemplo.com", "hash-inventado")
+
+    assert buscar_usuario_por_correo(conexion, "PERSONA@Ejemplo.com")["id"] == id_usuario
+    assert buscar_usuario_por_correo(conexion, "nadie@ejemplo.com") is None
+    assert obtener_usuario(conexion, 999) is None
+
+
+def test_no_puede_haber_dos_usuarios_con_el_mismo_correo(conexion):
+    crear_usuario(conexion, "persona@ejemplo.com", "hash-inventado")
+
+    with pytest.raises(sqlite3.IntegrityError):
+        crear_usuario(conexion, "Persona@Ejemplo.com", "otro-hash")

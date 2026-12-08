@@ -469,3 +469,28 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - `.coverage` (resultado temporal de pytest-cov) se había subido a git en la fase 0:
   se quitó del repositorio y se agregó a `.gitignore`.
 - Tests: 236 pasan. **Fase 1 terminada.**
+
+## 2026-12-08 — Publicación, fase 2 (1/3): cuentas (crear, entrar, salir)
+- Dependencia nueva: **Flask-Login** 0.6.3 (recuerda quién entró). Las contraseñas se
+  cifran con `generate_password_hash` (scrypt), que ya viene con Flask: nada más que instalar.
+- Tabla `usuarios` (correo único sin distinguir mayúsculas, `clave_hash`, fecha de alta).
+  La contraseña nunca se guarda ni se vuelve a mostrar en la página.
+- `app/cuentas.py`: páginas `/registrarse`, `/entrar` y `/salir`.
+  - **Toda página pide sesión** con un único chequeo antes de cada visita
+    (`exigir_sesion`), en vez de marcar ruta por ruta: una página nueva queda protegida
+    aunque se olvide marcarla. Solo son públicas Entrar, Crear cuenta y `static`.
+  - Entrar con datos equivocados da siempre "Correo o contraseña incorrectos.", exista o
+    no el correo (así no se puede averiguar quién tiene cuenta).
+  - Salir es un botón (POST con CSRF), no un enlace: otra web no puede cerrar la sesión.
+  - "Mantener la sesión iniciada": cookie de 30 días, `HttpOnly` y `SameSite=Lax`.
+  - Al entrar se vacía la sesión anterior (cookie limpia).
+- Menú: sin sesión solo se ve el interruptor del modo oscuro; con sesión, el correo y "Salir".
+- Tests: `tests/ayudas.py` crea una cuenta de prueba (datos inventados) y entra; todos los
+  tests anteriores usan ese "navegador con sesión". `tests/test_cuentas.py`: 27 tests nuevos.
+  - Error: avisos "unclosed database" en tests nuevos que abrían la base para revisarla →
+    `with closing(conectar(...))`.
+  - Flask-Login 0.6.3 avisa de una función de fechas antigua (es interno de la librería):
+    se silencia solo ese aviso en `pyproject.toml`.
+  - Los tests tardan más (~50 s): cada uno crea una cuenta y scrypt es lento a propósito.
+- **Todavía** todas las cuentas ven los mismos datos: se separan en el paso 2/3.
+- Tests: 266 pasan, cobertura 100 %, Bandit sin avisos.
