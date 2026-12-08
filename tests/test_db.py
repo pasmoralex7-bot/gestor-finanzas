@@ -31,12 +31,12 @@ USUARIO = 1
 
 
 @pytest.fixture
-def conexion(tmp_path):
+def conexion(base_de_datos):
     """Base de datos nueva y vacía para cada test, en una carpeta temporal.
 
     Así los tests nunca tocan tus datos reales.
     """
-    con = conectar(tmp_path / "prueba.sqlite")
+    con = conectar(base_de_datos)
     crear_tablas(con)
     assert crear_usuario(con, "duena@ejemplo.com", "hash-inventado") == USUARIO
     yield con
@@ -62,15 +62,11 @@ def test_agregar_y_listar_un_movimiento(conexion):
     assert m["descripcion"] == "Almuerzo"
 
 
-def test_los_datos_siguen_al_cerrar_y_reabrir(tmp_path):
-    ruta = tmp_path / "prueba.sqlite"
-    con = conectar(ruta)
-    crear_tablas(con)
-    crear_usuario(con, "duena@ejemplo.com", "hash-inventado")
-    agregar_movimiento(con, USUARIO, "ingreso", 5000000, "2026-12-01", "Sueldo", "")
-    con.close()
+def test_los_datos_siguen_al_cerrar_y_reabrir(conexion, base_de_datos):
+    agregar_movimiento(conexion, USUARIO, "ingreso", 5000000, "2026-12-01", "Sueldo", "")
+    conexion.close()
 
-    con = conectar(ruta)
+    con = conectar(base_de_datos)
     crear_tablas(con)  # llamarla otra vez no debe borrar nada
     assert len(listar_movimientos(con, USUARIO)) == 1
     con.close()
@@ -405,38 +401,6 @@ def test_borrar_fijo(conexion):
     assert borrar_fijo(conexion, USUARIO, id_) is False
 
 
-def test_tabla_fijos_vieja_se_convierte_sin_perder_datos(tmp_path):
-    """Las bases creadas antes tenían los días habituales (dia_desde, dia_hasta)."""
-    con = conectar(tmp_path / "vieja.sqlite")
-    con.execute(
-        """
-        CREATE TABLE fijos (
-            id        INTEGER PRIMARY KEY,
-            nombre    TEXT    NOT NULL,
-            tipo      TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
-            categoria TEXT    NOT NULL,
-            monto     INTEGER NOT NULL CHECK (monto > 0),
-            dia_desde INTEGER NOT NULL CHECK (dia_desde BETWEEN 1 AND 31),
-            dia_hasta INTEGER NOT NULL CHECK (dia_hasta BETWEEN dia_desde AND 31),
-            desde_mes TEXT    NOT NULL
-        ) STRICT
-        """
-    )
-    con.execute("INSERT INTO fijos VALUES (7, 'Sueldo', 'ingreso', 'Sueldo', 3000000, 2, 5, '2026-12')")
-    con.commit()
-
-    crear_tablas(con)
-    crear_tablas(con)  # una segunda vez no debe hacer nada
-    # Esa base no tenía cuentas: el fijo queda sin dueño hasta que se cree la primera.
-    crear_usuario(con, "duena@ejemplo.com", "hash-inventado")
-
-    assert listar_fijos(con, USUARIO) == [{
-        "id": 7, "nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo",
-        "monto": 3000000, "desde_mes": "2026-12", "usuario_id": USUARIO,
-    }]
-    con.close()
-
-
 def test_meses_registrados_por_tipo_y_categoria(conexion):
     agregar_movimiento(conexion, USUARIO, "ingreso", 3000000, "2026-12-03", "Sueldo", "")
     agregar_movimiento(conexion, USUARIO, "ingreso", 3000000, "2027-01-02", "Sueldo", "")
@@ -469,7 +433,7 @@ def test_totales_por_mes_rechaza_meses_invalidos(conexion):
 
 # ---------- Usuarios ----------
 
-import sqlite3
+import psycopg
 
 from app.db import buscar_usuario_por_correo, obtener_usuario
 
@@ -493,7 +457,7 @@ def test_buscar_usuario_por_correo_no_distingue_mayusculas(conexion):
 def test_no_puede_haber_dos_usuarios_con_el_mismo_correo(conexion):
     crear_usuario(conexion, "persona@ejemplo.com", "hash-inventado")
 
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(psycopg.errors.UniqueViolation):
         crear_usuario(conexion, "Persona@Ejemplo.com", "otro-hash")
 
 
@@ -561,63 +525,5 @@ def test_no_se_puede_tocar_lo_de_otra_cuenta(dos_cuentas):
 
 
 def test_cada_dato_debe_ser_de_una_cuenta_que_exista(conexion):
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
         agregar_movimiento(conexion, 999, "gasto", 1000, "2026-12-05", "Comida", "")
-
-
-def crear_base_anterior_a_las_cuentas(ruta, con_cuenta):
-    """Una base como las de antes de la fase 2: tablas sin usuario_id (y quizá ya con cuenta)."""
-    con = conectar(ruta)
-    con.executescript("""
-        CREATE TABLE movimientos (id INTEGER PRIMARY KEY, tipo TEXT NOT NULL, monto INTEGER NOT NULL,
-            fecha TEXT NOT NULL, categoria TEXT NOT NULL, descripcion TEXT NOT NULL DEFAULT '') STRICT;
-        CREATE TABLE presupuestos (categoria TEXT PRIMARY KEY, monto INTEGER NOT NULL) STRICT;
-        CREATE TABLE fijos (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, tipo TEXT NOT NULL,
-            categoria TEXT NOT NULL, monto INTEGER NOT NULL, desde_mes TEXT NOT NULL) STRICT;
-        INSERT INTO movimientos VALUES (1, 'gasto', 45000, '2026-12-02', 'Comida', 'viejo');
-        INSERT INTO presupuestos VALUES ('Comida', 800000);
-        INSERT INTO fijos VALUES (1, 'Sueldo', 'ingreso', 'Sueldo', 3000000, '2026-12');
-    """)
-    if con_cuenta:
-        con.executescript("""
-            CREATE TABLE usuarios (id INTEGER PRIMARY KEY, correo TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                clave_hash TEXT NOT NULL, creado TEXT NOT NULL) STRICT;
-            INSERT INTO usuarios VALUES (1, 'duena@ejemplo.com', 'hash-inventado', '2026-12-08');
-        """)
-    return con
-
-
-def todo_es_de(con, cuenta):
-    """True si los datos de la base anterior aparecen, completos, en esa cuenta."""
-    return (
-        [m["descripcion"] for m in listar_movimientos(con, cuenta)] == ["viejo"]
-        and listar_presupuestos(con, cuenta) == [{"categoria": "Comida", "monto": 800000}]
-        and [f["nombre"] for f in listar_fijos(con, cuenta)] == ["Sueldo"]
-    )
-
-
-def test_base_anterior_con_cuenta_pasa_todo_a_esa_cuenta(tmp_path):
-    # Es el caso de quien ya usaba la app y creó su cuenta en el paso 1 de la fase 2.
-    con = crear_base_anterior_a_las_cuentas(tmp_path / "vieja.sqlite", con_cuenta=True)
-
-    crear_tablas(con)
-    crear_tablas(con)  # una segunda vez no debe hacer nada
-
-    assert todo_es_de(con, USUARIO)
-    otra = crear_usuario(con, "otra@ejemplo.com", "hash-inventado")
-    assert listar_movimientos(con, otra) == []
-    guardar_presupuesto(con, otra, "Comida", 5000)   # la categoría ya no es única en toda la base
-    assert listar_presupuestos(con, USUARIO) == [{"categoria": "Comida", "monto": 800000}]
-    con.close()
-
-
-def test_datos_sin_dueno_los_adopta_solo_la_primera_cuenta(tmp_path):
-    con = crear_base_anterior_a_las_cuentas(tmp_path / "vieja.sqlite", con_cuenta=False)
-    crear_tablas(con)
-
-    primera = crear_usuario(con, "primera@ejemplo.com", "hash-inventado")
-    segunda = crear_usuario(con, "segunda@ejemplo.com", "hash-inventado")
-
-    assert todo_es_de(con, primera)
-    assert listar_movimientos(con, segunda) == []
-    con.close()

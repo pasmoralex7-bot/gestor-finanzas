@@ -9,9 +9,9 @@
 """
 
 import re
-import sqlite3
 from datetime import timedelta
 
+import psycopg
 from flask import redirect, render_template, request, session, url_for
 from flask_login import LoginManager, UserMixin, current_user, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -94,7 +94,7 @@ def registrar_cuentas(app):
             conexion = obtener_conexion()
             try:
                 id_usuario = crear_usuario(conexion, correo, generate_password_hash(clave))
-            except sqlite3.IntegrityError:
+            except psycopg.errors.UniqueViolation:
                 error = "Ya existe una cuenta con ese correo."
             else:
                 iniciar_sesion(obtener_usuario(conexion, id_usuario))

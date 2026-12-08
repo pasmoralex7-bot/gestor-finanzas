@@ -1,7 +1,8 @@
 # Gestor de finanzas personales
 
-Aplicación web local para registrar ingresos y gastos personales en guaraníes (₲).
-Funciona en tu computadora: tus datos se guardan en un archivo propio (`datos/`) y nunca salen de ella.
+Aplicación web para registrar ingresos y gastos personales en guaraníes (₲).
+Cada persona tiene su cuenta y solo ve sus propios datos, que se guardan en una base de
+datos PostgreSQL (en [Supabase](https://supabase.com/)).
 
 ## Qué hace
 - Registrar, editar y borrar ingresos y gastos; saldo total.
@@ -16,7 +17,8 @@ Más detalle: [requisitos](docs/requisitos.md) · [bitácora de desarrollo](docs
 (decisiones, avances y errores, paso a paso).
 
 ## Tecnología
-Python 3.14, Flask, SQLite y pytest. Gráficos con Chart.js (incluido en `app/static/vendor/`).
+Python 3.14, Flask, PostgreSQL (psycopg) y pytest. Gráficos con Chart.js (incluido en
+`app/static/vendor/`).
 Las dependencias se gestionan con [uv](https://docs.astral.sh/uv/).
 
 ## Instalación
@@ -43,9 +45,19 @@ se guardan cifradas.
 Para programar (recarga sola con cada cambio): `uv run flask --app app run --debug`
 
 ## Tests
-```
-uv run pytest
-```
+Los tests usan un PostgreSQL instalado en la propia computadora (nunca la base real):
+1. Instalar [PostgreSQL](https://www.postgresql.org/download/) (versión 17) y crear una base
+   cuyo nombre termine en `pruebas`, por ejemplo `gestor_pruebas`.
+2. En el archivo `.env` (no se sube a git):
+   ```
+   TEST_DATABASE_URL=postgresql://postgres:CONTRASEÑA@localhost:5432/gestor_pruebas
+   ```
+3. Ejecutar:
+   ```
+   uv run pytest
+   ```
+Por seguridad, los tests no arrancan si esa dirección no es `localhost` o si el nombre de la
+base no termina en `pruebas`: borran y crean tablas en cada ejecución.
 
 ## Licencia
 [MIT](LICENSE)

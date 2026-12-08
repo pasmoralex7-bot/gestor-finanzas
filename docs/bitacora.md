@@ -538,3 +538,33 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   título repite lo que Beto escribió en la dirección (su propio texto); se separó en un
   test que comprueba que no aparece ningún movimiento ni monto.
 - Tests: 289 pasan, cobertura 100 %. **Fase 2 terminada.**
+
+## 2026-12-08 — Publicación, fase 3 (1/3): el código pasa a PostgreSQL
+- Decisión del usuario: **Supabase** (PostgreSQL alojado). Documentación de Supabase
+  consultada: desde una red IPv4 el plan gratuito se conecta por el *session pooler*
+  (puerto 5432); las tablas de `public` quedan expuestas por la API pública salvo que se
+  activen RLS y se quiten los permisos (commit 2); el proyecto gratuito se pausa tras una
+  semana sin uso y se reactiva desde el panel.
+- Dependencia nueva: **psycopg 3** (`psycopg[binary]`, para hablar con PostgreSQL desde
+  Python; trae `tzdata`, las zonas horarias que Windows no incluye).
+- `app/db.py` reescrito para PostgreSQL, con las mismas funciones y parámetros:
+  - Montos en `BIGINT`. `SUM` de enteros en PostgreSQL devuelve un decimal ("numeric"):
+    se convierte con `::bigint` para que el dinero siga siendo entero.
+  - `%s` en vez de `?`; `RETURNING id` en vez de `lastrowid`; filas como diccionarios.
+  - Correo único sin distinguir mayúsculas: índice único sobre `lower(correo)`.
+  - `usuario_id` obligatorio (`NOT NULL`): en PostgreSQL no hay datos sin dueño.
+  - Si un correo repetido falla, se deshace la transacción (PostgreSQL no acepta más
+    consultas en una transacción con error).
+  - Se quitaron las migraciones de SQLite (y sus tests): la base nueva nace con el formato
+    final; los datos reales se copiarán con un script en el commit 3.
+- `create_app` toma `DATABASE_URL` del entorno o de `.env`; si falta, error claro.
+- Tests: PostgreSQL 17 instalado en la PC, base `gestor_pruebas` (`TEST_DATABASE_URL`).
+  `tests/conftest.py` recrea las tablas al empezar y las vacía antes de cada test; se niega
+  a correr si la base no es localhost/...pruebas.
+  - Error: un test leía el resultado por posición (`[0]`); ahora las filas tienen nombres.
+  - Los tests tardan ~2 min (antes ~45 s): cada conexión a PostgreSQL en Windows cuesta
+    ~77 ms (medido) y cada visita abre una. Si la app real resulta lenta con Supabase, se
+    agregará un *pool* de conexiones (`psycopg_pool`).
+- 288 tests pasan, cobertura 100 %, Bandit sin avisos.
+- **La app real no se reinició**: el proceso abierto sigue con el código anterior hasta
+  que los datos estén en Supabase (commit 3).

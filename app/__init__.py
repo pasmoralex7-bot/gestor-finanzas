@@ -1,7 +1,9 @@
 """Punto de arranque de la aplicación web."""
 
+import os
 from pathlib import Path
 
+from dotenv import dotenv_values
 from flask import Flask
 
 from app.cuentas import registrar_cuentas
@@ -13,21 +15,27 @@ from app.seguridad import agregar_cabeceras, clave_secreta, csrf
 
 RAIZ = Path(__file__).resolve().parent.parent
 
-# Archivo de datos real: carpeta datos/ en la raíz del proyecto (ignorada por git).
-BASE_DE_DATOS_REAL = RAIZ / "datos" / "finanzas.sqlite"
-
-# Archivo con la clave secreta (ignorado por git). Se crea solo si no existe.
+# Archivo con la clave secreta y la dirección de la base de datos (ignorado por git).
 ARCHIVO_ENV = RAIZ / ".env"
+
+FALTA_LA_BASE = (
+    "Falta DATABASE_URL: la dirección de la base de datos de Supabase. Agregarla al archivo "
+    ".env (ver la sección Instalación del README)."
+)
+
+
+def direccion_de_la_base():
+    """La dirección de la base de datos real: del entorno o, si no, del archivo .env."""
+    return os.environ.get("DATABASE_URL") or dotenv_values(ARCHIVO_ENV).get("DATABASE_URL")
 
 
 def create_app(config=None):
     """Crea y devuelve la aplicación Flask.
 
-    `config` permite a los tests cambiar opciones, por ejemplo usar una
-    base de datos temporal en vez de la real.
+    `config` permite a los tests cambiar opciones, por ejemplo usar la base de
+    datos de pruebas en vez de la real (opción BASE_DE_DATOS).
     """
     app = Flask(__name__)
-    app.config["BASE_DE_DATOS"] = BASE_DE_DATOS_REAL
     # Ajustes de seguridad (valen en producción y al programar):
     # - Nada de lo que se envía en un formulario puede pasar de 1 MB.
     # - La cookie de la app no viaja en formularios enviados desde otras webs (Lax).
@@ -36,17 +44,18 @@ def create_app(config=None):
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     if config:
         app.config.update(config)
+    if not app.config.get("BASE_DE_DATOS"):
+        app.config["BASE_DE_DATOS"] = direccion_de_la_base()
+    if not app.config["BASE_DE_DATOS"]:
+        raise RuntimeError(FALTA_LA_BASE)
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = clave_secreta(ARCHIVO_ENV)
     csrf.init_app(app)
     app.after_request(agregar_cabeceras)
 
-    # Crear la carpeta y la tabla si todavía no existen.
-    ruta = Path(app.config["BASE_DE_DATOS"])
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    conexion = conectar(ruta)
-    crear_tablas(conexion)
-    conexion.close()
+    # Crear las tablas si todavía no existen.
+    with conectar(app.config["BASE_DE_DATOS"]) as conexion:
+        crear_tablas(conexion)
 
     # En el HTML se podrá escribir {{ 150000 | guaranies }} → "₲ 150.000".
     app.add_template_filter(formatear_monto, "guaranies")

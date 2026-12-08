@@ -19,8 +19,8 @@ CONFIG = {"TESTING": True, "SECRET_KEY": "clave-de-pruebas", "WTF_CSRF_ENABLED":
 
 
 @pytest.fixture
-def app(tmp_path):
-    return create_app({**CONFIG, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
+def app(base_de_datos):
+    return create_app({**CONFIG, "BASE_DE_DATOS": base_de_datos})
 
 
 @pytest.fixture
@@ -50,7 +50,7 @@ def test_sin_sesion_no_se_puede_guardar_nada(cliente, app):
 
     assert va_a_entrar(respuesta)
     with closing(conectar(app.config["BASE_DE_DATOS"])) as conexion:
-        assert conexion.execute("SELECT COUNT(*) FROM movimientos").fetchone()[0] == 0
+        assert conexion.execute("SELECT COUNT(*) AS total FROM movimientos").fetchone()["total"] == 0
 
 
 def test_sin_sesion_se_ven_entrar_registrarse_y_los_estilos(cliente):

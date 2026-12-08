@@ -23,8 +23,8 @@ MONTO_DE_ANA = "777.777"
 
 
 @pytest.fixture
-def app(tmp_path):
-    return create_app({**CONFIG, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
+def app(base_de_datos):
+    return create_app({**CONFIG, "BASE_DE_DATOS": base_de_datos})
 
 
 @pytest.fixture

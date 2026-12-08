@@ -12,7 +12,11 @@ Los requisitos están en `docs/requisitos.md`.
   Una página nueva con un id en la dirección debe sumarse a `intentos_de_beto` en
   `tests/test_aislamiento.py` (un test lo exige).
 - Una sola moneda: guaraníes (₲). Se muestran con punto de miles: ₲ 150.000.
-- Tecnología: Python 3.14 + Flask (web) + SQLite (base de datos, archivo en `datos/`) + pytest (tests).
+- Tecnología: Python 3.14 + Flask (web) + PostgreSQL con psycopg (base de datos) + pytest (tests).
+  Desde la fase 3 la base real está en Supabase (`DATABASE_URL` en `.env`); la de los tests es un
+  PostgreSQL 17 local (`TEST_DATABASE_URL`, base `gestor_pruebas`). `tests/conftest.py` vacía las
+  tablas antes de cada test y se niega a usar una base que no sea localhost/...pruebas.
+  `datos/finanzas.sqlite` (ignorado) queda solo como respaldo de la época SQLite.
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
 - Seguridad: Flask-WTF (CSRF en todos los formularios POST) y python-dotenv (lee `.env`).
   La clave secreta (`SECRET_KEY`) vive en `.env`, se crea sola si falta y nunca va a git.
@@ -50,7 +54,7 @@ Los requisitos están en `docs/requisitos.md`.
 
 ## Comandos
 - Ejecutar: `uv run flask --app app run --debug` y abrir http://127.0.0.1:5000
-- Tests: `uv run pytest` (los de la web entran con una cuenta de prueba: `tests/ayudas.py`)
+- Tests: `uv run pytest` (~2 min; los de la web entran con una cuenta de prueba: `tests/ayudas.py`)
 - Cobertura de los tests: `uv run pytest --cov=app --cov-report=term-missing` (hoy 100 %)
 - Plan de publicación (fases, una a la vez y con aprobación): `docs/plan-publicacion.md`
 

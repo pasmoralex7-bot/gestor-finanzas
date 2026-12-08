@@ -9,8 +9,8 @@ CONFIG = {"TESTING": True, "SECRET_KEY": "clave-de-pruebas", "WTF_CSRF_ENABLED":
 
 
 @pytest.fixture
-def cliente(tmp_path):
-    app = create_app({**CONFIG, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
+def cliente(base_de_datos):
+    app = create_app({**CONFIG, "BASE_DE_DATOS": base_de_datos})
     return cliente_con_sesion(app)
 
 
@@ -44,18 +44,18 @@ def test_envio_demasiado_grande_da_413_propio(cliente):
     es_pagina_de_error_propia(respuesta, 413, "demasiado grande")
 
 
-def test_formulario_sin_codigo_de_seguridad_da_400_propio(tmp_path):
+def test_formulario_sin_codigo_de_seguridad_da_400_propio(base_de_datos):
     app = create_app({"TESTING": True, "SECRET_KEY": "clave-de-pruebas",
-                      "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
+                      "BASE_DE_DATOS": base_de_datos})
     respuesta = cliente_con_sesion(app).post("/nuevo", data={"monto": "1.000"})
     html = es_pagina_de_error_propia(respuesta, 400, "El formulario caducó")
     assert "CSRF token" not in html               # sin el motivo técnico en inglés
 
 
-def test_error_inesperado_da_500_sin_detalles(tmp_path):
+def test_error_inesperado_da_500_sin_detalles(base_de_datos):
     # Fuera del modo de pruebas el error no se "propaga": la app muestra su página 500.
     app = create_app({"SECRET_KEY": "clave-de-pruebas", "WTF_CSRF_ENABLED": False,
-                      "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
+                      "BASE_DE_DATOS": base_de_datos})
 
     def falla():
         raise RuntimeError("detalle interno secreto")

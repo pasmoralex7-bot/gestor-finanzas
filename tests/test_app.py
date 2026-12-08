@@ -11,12 +11,12 @@ CONFIG_DE_PRUEBA = {"TESTING": True, "SECRET_KEY": "clave-de-pruebas", "WTF_CSRF
 
 
 @pytest.fixture
-def cliente(tmp_path):
+def cliente(base_de_datos):
     """Una app con una base de datos temporal (nunca toca tus datos reales).
 
     El "test client" simula un navegador sin abrir ninguno de verdad.
     """
-    app = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
+    app = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": base_de_datos})
     return cliente_con_sesion(app)   # ya entró con una cuenta de prueba
 
 
@@ -475,10 +475,10 @@ def test_el_boton_de_descarga_con_todos_los_meses(cliente):
 # --- movimientos fijos (sueldo) ---
 
 @pytest.fixture
-def cliente_el_dia(tmp_path):
+def cliente_el_dia(base_de_datos):
     """Crea un cliente como si hoy fuera `hoy` (así los tests no dependen de la fecha real)."""
     def crear(hoy):
-        app = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": tmp_path / "prueba.sqlite", "HOY": hoy})
+        app = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": base_de_datos, "HOY": hoy})
         return cliente_con_sesion(app)
     return crear
 
@@ -1033,9 +1033,9 @@ import re
 
 
 @pytest.fixture
-def cliente_con_csrf(tmp_path):
+def cliente_con_csrf(base_de_datos):
     """Una app con la protección CSRF encendida, como la real."""
-    config = {**CONFIG_DE_PRUEBA, "WTF_CSRF_ENABLED": True, "BASE_DE_DATOS": tmp_path / "p.sqlite"}
+    config = {**CONFIG_DE_PRUEBA, "WTF_CSRF_ENABLED": True, "BASE_DE_DATOS": base_de_datos}
     return cliente_con_sesion(create_app(config))
 
 
