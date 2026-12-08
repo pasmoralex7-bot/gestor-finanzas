@@ -18,15 +18,19 @@ Es un proyecto de aprendizaje: los testers reportan errores y la app se pule pas
   `SECRET_KEY` y una configuración de producción con el modo debug apagado.
 
 ## Próximo paso (al retomar)
-Fase 4 aprobada (2026-12-08) con **Vercel** (Hobby, región São Paulo `gru1`), en vez de un
-servidor con gunicorn. Pasos:
-1. ✅ Preparar la app (`wsgi.py`, `vercel.json`, modo PRODUCCION, HSTS, `public/static`,
-   código de invitación, consultas no preparadas para el transaction pooler).
-2. ✅ Cuenta de Vercel, repositorio importado y variables cargadas
-   (`DATABASE_URL` del transaction pooler, `SECRET_KEY`, `CODIGO_INVITACION`).
-   Publicada en https://gestor-finanzas-dusky.vercel.app
-3. ✅ Comprobado (tiempos y cabeceras). Falta que el usuario la pruebe desde el celular.
-4. Testers con datos inventados; errores en GitHub Issues (plantilla).
+Fase 4 hecha: beta en https://gestor-finanzas-dusky.vercel.app, abierta a testers de
+confianza (con código de invitación y datos inventados), versión para celular e instalable
+(PWA). **Plan de la fase 5 aprobado (2026-12-08), sin empezar.** Orden:
+1. Límite de intentos (entrar: 5 fallos por correo en 15 min + límite por IP; crear cuenta:
+   límite para no adivinar el código). Tabla nueva en Supabase (en `NOMBRES_DE_TABLAS`):
+   crearla abriendo la app local ANTES de publicar (Vercel no crea tablas).
+2. pip-audit y Bandit.
+3. Auditoría con la skill security-audit (Cloudflare), modo completo, perfil estándar;
+   informe fuera del repo (`~/security-audit-skill/gestor-finanzas/`). Revisada su SKILL.md:
+   no pide saltarse permisos. Cada hallazgo confirmado se corrige con su test.
+4. Sitio publicado: securityheaders.com, SSL Labs, Mozilla HTTP Observatory (ZAP opcional).
+5. Decidir con el usuario: código de invitación, "olvidé mi contraseña", "borrar mi
+   cuenta", política de privacidad, copias de seguridad.
 
 ## Fases
 
@@ -36,7 +40,7 @@ servidor con gunicorn. Pasos:
 | 1. Blindaje | `SECRET_KEY` desde un `.env` (fuera de git), CSRF con Flask-WTF, cabeceras de seguridad, páginas de error genéricas, debug apagado en producción. Documentar los falsos positivos de Bandit. | ✅ Hecha (236 tests, cobertura 100 %, Bandit y pip-audit limpios) |
 | 2. Usuarios | Registro e inicio de sesión (Flask-Login, contraseñas cifradas). `usuario_id` en movimientos, presupuestos y fijos; cada consulta filtrada por usuario; tests que prueben que A no puede ver ni cambiar los datos de B. Los datos reales actuales pasan a la cuenta del dueño. | ✅ Hecha (289 tests, cobertura 100 %; aislamiento probado en `tests/test_aislamiento.py`) |
 | 3. Base de datos en producción | Decidir entre SQLite en el servidor y Supabase/PostgreSQL. `db.py` está aislado, así que el cambio queda contenido. En PostgreSQL, los montos en `BIGINT`. | ✅ Hecha: Supabase (São Paulo), RLS + sin permisos de la API, pool de conexiones, datos copiados y verificados |
-| 4. Beta | Servidor con HTTPS y servidor de producción (waitress/gunicorn). Testers con datos inventados. Errores en GitHub Issues (Sentry opcional). | Pendiente |
+| 4. Beta | Servidor con HTTPS y servidor de producción (waitress/gunicorn). Testers con datos inventados. Errores en GitHub Issues (Sentry opcional). | ✅ Hecha: Vercel (São Paulo), código de invitación, versión celular y PWA; errores los reportan los testers al dueño |
 | 5. Antes de abrir al público | Auditoría completa (skill security-audit), límite de intentos de inicio de sesión, pruebas en el sitio real (OWASP ZAP baseline solo sobre nuestro sitio, securityheaders.com, SSL Labs). | Pendiente |
 
 ## Herramientas de revisión

@@ -40,7 +40,7 @@ Los requisitos están en `docs/requisitos.md`.
   (`OPCIONES_DE_CONEXION` en `db.py`). Cada `git push` a `main` publica una versión nueva.
 
 ## Estado
-- Fase: Versiones 1-3 completas. Plan de publicación: fases 0-3 ✅ (2026-12-08); fase 4 (Beta, Vercel) en curso.
+- Fase: Versiones 1-3 completas. Plan de publicación: fases 0-3 ✅ (2026-12-08); fase 4 ✅ (beta en Vercel); fase 5 aprobada, sin empezar (ver `docs/plan-publicacion.md`).
 - Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
 - V2: filtros por mes/categoría + resumen ✅ · gráfico de gastos (Chart.js) ✅ · presupuestos con aviso ✅ · exportar CSV ✅
 - V3: movimientos fijos con botón "Cobrar sueldo" (elegir fecha y confirmar) y aviso ✅ · Evolución (comparar meses) ✅ · icono de la pestaña ✅
