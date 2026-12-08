@@ -18,49 +18,33 @@ def conectar(ruta):
     conexion = sqlite3.connect(ruta)
     # Permite leer las columnas por nombre: fila["monto"] en vez de fila[2].
     conexion.row_factory = sqlite3.Row
+    # Que SQLite compruebe los REFERENCES: cada dato debe pertenecer a una cuenta que exista.
+    conexion.execute("PRAGMA foreign_keys = ON")
     return conexion
+
+
+# Cada movimiento, presupuesto y fijo es de una cuenta (usuario_id). Puede quedar vacío
+# (NULL) solo en datos de antes de que existieran las cuentas, hasta que la primera
+# cuenta los adopta (ver crear_usuario). Ninguna consulta muestra datos sin dueño.
+
+# Presupuesto mensual por categoría: el mismo para todos los meses.
+# UNIQUE: como mucho un presupuesto por categoría en cada cuenta.
+_TABLA_PRESUPUESTOS = """
+    CREATE TABLE IF NOT EXISTS presupuestos (
+        id         INTEGER PRIMARY KEY,
+        usuario_id INTEGER REFERENCES usuarios (id),
+        categoria  TEXT    NOT NULL,
+        monto      INTEGER NOT NULL CHECK (monto > 0),
+        UNIQUE (usuario_id, categoria)
+    ) STRICT
+"""
 
 
 def crear_tablas(conexion):
     """Crea las tablas si todavía no existen (no borra nada)."""
     # STRICT hace que SQLite rechace, por ejemplo, un float en una columna INTEGER.
     # Los CHECK son una segunda barrera por si algún dato inválido se cuela.
-    conexion.execute(
-        """
-        CREATE TABLE IF NOT EXISTS movimientos (
-            id          INTEGER PRIMARY KEY,
-            tipo        TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
-            monto       INTEGER NOT NULL CHECK (monto > 0),
-            fecha       TEXT    NOT NULL,
-            categoria   TEXT    NOT NULL,
-            descripcion TEXT    NOT NULL DEFAULT ''
-        ) STRICT
-        """
-    )
-    # Presupuesto mensual por categoría: el mismo para todos los meses.
-    # PRIMARY KEY en categoria: como mucho un presupuesto por categoría.
-    conexion.execute(
-        """
-        CREATE TABLE IF NOT EXISTS presupuestos (
-            categoria TEXT    PRIMARY KEY,
-            monto     INTEGER NOT NULL CHECK (monto > 0)
-        ) STRICT
-        """
-    )
-    # Movimientos fijos (por ejemplo el sueldo): el "molde" del botón "Cobrar".
-    _quitar_dias_de_fijos(conexion)
-    conexion.execute(
-        """
-        CREATE TABLE IF NOT EXISTS fijos (
-            id        INTEGER PRIMARY KEY,
-            nombre    TEXT    NOT NULL,
-            tipo      TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
-            categoria TEXT    NOT NULL,
-            monto     INTEGER NOT NULL CHECK (monto > 0),
-            desde_mes TEXT    NOT NULL
-        ) STRICT
-        """
-    )
+
     # Cuentas de usuario. La contraseña nunca se guarda: solo su "huella" cifrada
     # (clave_hash), de la que no se puede volver a la contraseña.
     # COLLATE NOCASE: "Ana@x.com" y "ana@x.com" cuentan como el mismo correo.
@@ -74,7 +58,84 @@ def crear_tablas(conexion):
         ) STRICT
         """
     )
+    # Bases de datos de versiones anteriores: se ponen al día sin perder nada.
+    _quitar_dias_de_fijos(conexion)
+    _agregar_dueno(conexion)
+    _agregar_dueno_a_presupuestos(conexion)
+
+    conexion.execute(
+        """
+        CREATE TABLE IF NOT EXISTS movimientos (
+            id          INTEGER PRIMARY KEY,
+            tipo        TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
+            monto       INTEGER NOT NULL CHECK (monto > 0),
+            fecha       TEXT    NOT NULL,
+            categoria   TEXT    NOT NULL,
+            descripcion TEXT    NOT NULL DEFAULT '',
+            usuario_id  INTEGER REFERENCES usuarios (id)
+        ) STRICT
+        """
+    )
+    conexion.execute(_TABLA_PRESUPUESTOS)
+    # Movimientos fijos (por ejemplo el sueldo): el "molde" del botón "Cobrar".
+    conexion.execute(
+        """
+        CREATE TABLE IF NOT EXISTS fijos (
+            id         INTEGER PRIMARY KEY,
+            nombre     TEXT    NOT NULL,
+            tipo       TEXT    NOT NULL CHECK (tipo IN ('ingreso', 'gasto')),
+            categoria  TEXT    NOT NULL,
+            monto      INTEGER NOT NULL CHECK (monto > 0),
+            desde_mes  TEXT    NOT NULL,
+            usuario_id INTEGER REFERENCES usuarios (id)
+        ) STRICT
+        """
+    )
     conexion.commit()
+
+
+def _columnas(conexion, tabla):
+    """Nombres de las columnas de una tabla (vacío si la tabla no existe)."""
+    return {fila["name"] for fila in conexion.execute("SELECT name FROM pragma_table_info(?)", (tabla,))}
+
+
+# Sentencias para dar dueño a movimientos y fijos de versiones anteriores
+# (texto fijo, sin datos de nadie). El dueño es la primera cuenta, si ya existe.
+_AGREGAR_DUENO = {
+    "movimientos": (
+        "ALTER TABLE movimientos ADD COLUMN usuario_id INTEGER REFERENCES usuarios (id)",
+        "UPDATE movimientos SET usuario_id = (SELECT MIN(id) FROM usuarios)",
+    ),
+    "fijos": (
+        "ALTER TABLE fijos ADD COLUMN usuario_id INTEGER REFERENCES usuarios (id)",
+        "UPDATE fijos SET usuario_id = (SELECT MIN(id) FROM usuarios)",
+    ),
+}
+
+
+def _agregar_dueno(conexion):
+    """Agrega la columna usuario_id a movimientos y fijos de bases anteriores a las cuentas."""
+    for tabla, (agregar_columna, asignar_dueno) in _AGREGAR_DUENO.items():
+        columnas = _columnas(conexion, tabla)
+        if columnas and "usuario_id" not in columnas:
+            conexion.execute(agregar_columna)
+            conexion.execute(asignar_dueno)
+
+
+def _agregar_dueno_a_presupuestos(conexion):
+    """Presupuestos de bases anteriores: antes la categoría era única en toda la base;
+    ahora lo es dentro de cada cuenta. SQLite no deja cambiar eso en una tabla existente,
+    así que se crea la nueva, se copian los datos (con su dueño) y se borra la vieja."""
+    columnas = _columnas(conexion, "presupuestos")
+    if not columnas or "usuario_id" in columnas:
+        return
+    conexion.execute("ALTER TABLE presupuestos RENAME TO presupuestos_viejo")
+    conexion.execute(_TABLA_PRESUPUESTOS)
+    conexion.execute(
+        "INSERT INTO presupuestos (usuario_id, categoria, monto)"
+        " SELECT (SELECT MIN(id) FROM usuarios), categoria, monto FROM presupuestos_viejo"
+    )
+    conexion.execute("DROP TABLE presupuestos_viejo")
 
 
 def _quitar_dias_de_fijos(conexion):
@@ -85,8 +146,7 @@ def _quitar_dias_de_fijos(conexion):
     (las usa un CHECK), así que se crea la tabla nueva, se copian los datos
     y se borra la vieja. Si la tabla no existe o ya está convertida, no hace nada.
     """
-    columnas = {fila["name"] for fila in conexion.execute("PRAGMA table_info(fijos)")}
-    if "dia_desde" not in columnas:
+    if "dia_desde" not in _columnas(conexion, "fijos"):
         return
     conexion.execute("ALTER TABLE fijos RENAME TO fijos_viejo")
     conexion.execute(
@@ -128,13 +188,13 @@ def _validar(tipo, monto, fecha, categoria):
         raise ValueError("La categoría es obligatoria.")
 
 
-def agregar_movimiento(conexion, tipo, monto, fecha, categoria, descripcion):
-    """Guarda un movimiento nuevo y devuelve su id."""
+def agregar_movimiento(conexion, id_usuario, tipo, monto, fecha, categoria, descripcion):
+    """Guarda un movimiento nuevo de esa cuenta y devuelve su id."""
     _validar(tipo, monto, fecha, categoria)
     cursor = conexion.execute(
-        "INSERT INTO movimientos (tipo, monto, fecha, categoria, descripcion)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (tipo, monto, fecha, categoria.strip(), descripcion.strip()),
+        "INSERT INTO movimientos (usuario_id, tipo, monto, fecha, categoria, descripcion)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (id_usuario, tipo, monto, fecha, categoria.strip(), descripcion.strip()),
     )
     conexion.commit()
     return cursor.lastrowid
@@ -145,14 +205,14 @@ def es_mes_valido(mes):
     return bool(_FORMATO_MES.fullmatch(mes))
 
 
-def _condiciones(mes, categoria):
-    """Arma la parte WHERE de la consulta según los filtros que se usen.
+def _condiciones(id_usuario, mes, categoria):
+    """Arma la parte WHERE de la consulta: siempre la cuenta, y los filtros que se usen.
 
-    Devuelve (texto_sql, valores). Si no hay filtros, el texto queda vacío.
+    Devuelve (texto_sql, valores).
     Los valores van aparte (con "?") para que SQLite los trate como datos
     y nunca como código: así se evitan errores y ataques de "inyección SQL".
     """
-    partes, valores = [], []
+    partes, valores = ["usuario_id = ?"], [id_usuario]
     if mes is not None:
         if not es_mes_valido(mes):
             raise ValueError(f"Mes no válido: {mes!r}. Formato: AAAA-MM.")
@@ -162,16 +222,15 @@ def _condiciones(mes, categoria):
     if categoria is not None:
         partes.append("categoria = ?")
         valores.append(categoria)
-    texto = " WHERE " + " AND ".join(partes) if partes else ""
-    return texto, valores
+    return " WHERE " + " AND ".join(partes), valores
 
 
-def listar_movimientos(conexion, mes=None, categoria=None):
-    """Devuelve los movimientos, del más reciente al más antiguo.
+def listar_movimientos(conexion, id_usuario, mes=None, categoria=None):
+    """Devuelve los movimientos de la cuenta, del más reciente al más antiguo.
 
     `mes` ("AAAA-MM") y `categoria` son filtros opcionales: None = sin filtrar.
     """
-    donde, valores = _condiciones(mes, categoria)
+    donde, valores = _condiciones(id_usuario, mes, categoria)
     # Bandit avisa de "posible inyección SQL" porque se pega texto a la consulta (marcado abajo).
     # Es falsa alarma: `donde` solo contiene texto fijo armado por _condiciones(), y los
     # datos de la persona van aparte, en `valores`, con "?".
@@ -182,9 +241,9 @@ def listar_movimientos(conexion, mes=None, categoria=None):
     return [dict(fila) for fila in filas]
 
 
-def resumir(conexion, mes=None, categoria=None):
+def resumir(conexion, id_usuario, mes=None, categoria=None):
     """Totales de ingresos y gastos (con los mismos filtros que la lista)."""
-    donde, valores = _condiciones(mes, categoria)
+    donde, valores = _condiciones(id_usuario, mes, categoria)
     # Bandit avisa de "posible inyección SQL" porque se pega texto a la consulta (marcado abajo).
     # Es falsa alarma: `donde` solo contiene texto fijo armado por _condiciones(), y los
     # datos de la persona van aparte, en `valores`, con "?".
@@ -200,63 +259,68 @@ def resumir(conexion, mes=None, categoria=None):
     return {"ingresos": ingresos, "gastos": gastos, "balance": ingresos - gastos}
 
 
-def listar_categorias(conexion):
-    """Las categorías que ya se usaron, sin repetir y en orden alfabético."""
+def listar_categorias(conexion, id_usuario):
+    """Las categorías que la cuenta ya usó, sin repetir y en orden alfabético."""
     filas = conexion.execute(
-        "SELECT DISTINCT categoria FROM movimientos ORDER BY categoria"
+        "SELECT DISTINCT categoria FROM movimientos WHERE usuario_id = ? ORDER BY categoria",
+        (id_usuario,),
     ).fetchall()
     return [fila[0] for fila in filas]
 
 
-def calcular_saldo(conexion):
-    """Devuelve el saldo total: suma de ingresos menos suma de gastos."""
-    # COALESCE(..., 0) hace que con la tabla vacía el resultado sea 0 y no "nada".
+def calcular_saldo(conexion, id_usuario):
+    """Devuelve el saldo total de la cuenta: suma de ingresos menos suma de gastos."""
+    # COALESCE(..., 0) hace que sin movimientos el resultado sea 0 y no "nada".
     fila = conexion.execute(
         """
         SELECT COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN monto ELSE -monto END), 0)
         FROM movimientos
-        """
+        WHERE usuario_id = ?
+        """,
+        (id_usuario,),
     ).fetchone()
     return fila[0]
 
 
-def obtener_movimiento(conexion, id_movimiento):
-    """Devuelve un movimiento por su id, o None si no existe."""
+def obtener_movimiento(conexion, id_usuario, id_movimiento):
+    """Devuelve un movimiento de la cuenta, o None si no existe o es de otra cuenta."""
     fila = conexion.execute(
-        "SELECT * FROM movimientos WHERE id = ?", (id_movimiento,)
+        "SELECT * FROM movimientos WHERE id = ? AND usuario_id = ?", (id_movimiento, id_usuario)
     ).fetchone()
     return dict(fila) if fila else None
 
 
-def actualizar_movimiento(conexion, id_movimiento, tipo, monto, fecha, categoria, descripcion):
-    """Cambia los datos de un movimiento. Devuelve False si el id no existe."""
+def actualizar_movimiento(conexion, id_usuario, id_movimiento, tipo, monto, fecha, categoria,
+                          descripcion):
+    """Cambia los datos de un movimiento. False si no existe o es de otra cuenta."""
     _validar(tipo, monto, fecha, categoria)
     cursor = conexion.execute(
         "UPDATE movimientos"
         " SET tipo = ?, monto = ?, fecha = ?, categoria = ?, descripcion = ?"
-        " WHERE id = ?",
-        (tipo, monto, fecha, categoria.strip(), descripcion.strip(), id_movimiento),
+        " WHERE id = ? AND usuario_id = ?",
+        (tipo, monto, fecha, categoria.strip(), descripcion.strip(), id_movimiento, id_usuario),
     )
     conexion.commit()
     # rowcount = cuántas filas cambió: 0 significa que no había ninguna con ese id.
     return cursor.rowcount == 1
 
 
-def borrar_movimiento(conexion, id_movimiento):
-    """Elimina un movimiento. Devuelve False si el id no existe."""
-    cursor = conexion.execute("DELETE FROM movimientos WHERE id = ?", (id_movimiento,))
+def borrar_movimiento(conexion, id_usuario, id_movimiento):
+    """Elimina un movimiento. False si no existe o es de otra cuenta."""
+    cursor = conexion.execute(
+        "DELETE FROM movimientos WHERE id = ? AND usuario_id = ?", (id_movimiento, id_usuario)
+    )
     conexion.commit()
     return cursor.rowcount == 1
 
 
-def gastos_por_categoria(conexion, mes=None, categoria=None):
+def gastos_por_categoria(conexion, id_usuario, mes=None, categoria=None):
     """Total gastado en cada categoría, de mayor a menor (para el gráfico).
 
     Usa los mismos filtros que la lista. Devuelve [{"categoria": ..., "total": ...}].
     """
-    donde, valores = _condiciones(mes, categoria)
-    # Añadir "solo gastos" a los filtros que ya hubiera.
-    donde += (" AND " if donde else " WHERE ") + "tipo = 'gasto'"
+    donde, valores = _condiciones(id_usuario, mes, categoria)
+    donde += " AND tipo = 'gasto'"      # solo gastos, además de los otros filtros
     # Bandit avisa de "posible inyección SQL" porque se pega texto a la consulta (marcado abajo).
     # Es falsa alarma: `donde` solo contiene texto fijo armado por _condiciones(), y los
     # datos de la persona van aparte, en `valores`, con "?".
@@ -274,7 +338,7 @@ def gastos_por_categoria(conexion, mes=None, categoria=None):
 
 # ---------- Presupuestos ----------
 
-def guardar_presupuesto(conexion, categoria, monto):
+def guardar_presupuesto(conexion, id_usuario, categoria, monto):
     """Pone (o cambia, si ya existía) el presupuesto mensual de una categoría."""
     categoria = categoria.strip()
     if not categoria:
@@ -283,29 +347,32 @@ def guardar_presupuesto(conexion, categoria, monto):
         raise ValueError("El presupuesto debe ser un número entero mayor que cero.")
     # ON CONFLICT: si la categoría ya tenía presupuesto, se actualiza el monto.
     conexion.execute(
-        "INSERT INTO presupuestos (categoria, monto) VALUES (?, ?)"
-        " ON CONFLICT (categoria) DO UPDATE SET monto = excluded.monto",
-        (categoria, monto),
+        "INSERT INTO presupuestos (usuario_id, categoria, monto) VALUES (?, ?, ?)"
+        " ON CONFLICT (usuario_id, categoria) DO UPDATE SET monto = excluded.monto",
+        (id_usuario, categoria, monto),
     )
     conexion.commit()
 
 
-def listar_presupuestos(conexion):
-    """Todos los presupuestos, en orden alfabético de categoría."""
+def listar_presupuestos(conexion, id_usuario):
+    """Los presupuestos de la cuenta, en orden alfabético de categoría."""
     filas = conexion.execute(
-        "SELECT categoria, monto FROM presupuestos ORDER BY categoria"
+        "SELECT categoria, monto FROM presupuestos WHERE usuario_id = ? ORDER BY categoria",
+        (id_usuario,),
     ).fetchall()
     return [dict(fila) for fila in filas]
 
 
-def borrar_presupuesto(conexion, categoria):
-    """Quita el presupuesto de una categoría. Devuelve False si no existía."""
-    cursor = conexion.execute("DELETE FROM presupuestos WHERE categoria = ?", (categoria,))
+def borrar_presupuesto(conexion, id_usuario, categoria):
+    """Quita el presupuesto de una categoría de la cuenta. False si no existía."""
+    cursor = conexion.execute(
+        "DELETE FROM presupuestos WHERE categoria = ? AND usuario_id = ?", (categoria, id_usuario)
+    )
     conexion.commit()
     return cursor.rowcount == 1
 
 
-def presupuestos_con_gasto(conexion, mes, categoria=None):
+def presupuestos_con_gasto(conexion, id_usuario, mes, categoria=None):
     """Cada presupuesto junto con lo gastado en esa categoría durante `mes` (AAAA-MM).
 
     Devuelve [{"categoria", "presupuesto", "gastado"}] en orden alfabético.
@@ -320,13 +387,15 @@ def presupuestos_con_gasto(conexion, mes, categoria=None):
                COALESCE(SUM(m.monto), 0) AS gastado
         FROM presupuestos p
         LEFT JOIN movimientos m
-               ON m.categoria = p.categoria
+               ON m.usuario_id = p.usuario_id
+              AND m.categoria = p.categoria
               AND m.tipo = 'gasto'
               AND substr(m.fecha, 1, 7) = ?
+        WHERE p.usuario_id = ?
     """
-    valores = [mes]
+    valores = [mes, id_usuario]
     if categoria is not None:
-        consulta += " WHERE p.categoria = ?"
+        consulta += " AND p.categoria = ?"
         valores.append(categoria)
     consulta += " GROUP BY p.categoria ORDER BY p.categoria"
 
@@ -349,61 +418,69 @@ def _validar_fijo(nombre, tipo, categoria, monto, desde_mes):
         raise ValueError(f"Mes no válido: {desde_mes!r}. Formato: AAAA-MM.")
 
 
-def agregar_fijo(conexion, nombre, tipo, categoria, monto, desde_mes):
-    """Guarda un movimiento fijo nuevo y devuelve su id."""
+def agregar_fijo(conexion, id_usuario, nombre, tipo, categoria, monto, desde_mes):
+    """Guarda un movimiento fijo nuevo de la cuenta y devuelve su id."""
     _validar_fijo(nombre, tipo, categoria, monto, desde_mes)
     cursor = conexion.execute(
-        "INSERT INTO fijos (nombre, tipo, categoria, monto, desde_mes) VALUES (?, ?, ?, ?, ?)",
-        (nombre.strip(), tipo, categoria.strip(), monto, desde_mes),
+        "INSERT INTO fijos (usuario_id, nombre, tipo, categoria, monto, desde_mes)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (id_usuario, nombre.strip(), tipo, categoria.strip(), monto, desde_mes),
     )
     conexion.commit()
     return cursor.lastrowid
 
 
-def listar_fijos(conexion):
-    """Todos los movimientos fijos, por nombre."""
-    filas = conexion.execute("SELECT * FROM fijos ORDER BY nombre, id").fetchall()
+def listar_fijos(conexion, id_usuario):
+    """Los movimientos fijos de la cuenta, por nombre."""
+    filas = conexion.execute(
+        "SELECT * FROM fijos WHERE usuario_id = ? ORDER BY nombre, id", (id_usuario,)
+    ).fetchall()
     return [dict(fila) for fila in filas]
 
 
-def obtener_fijo(conexion, id_fijo):
-    """Un movimiento fijo por su id, o None si no existe."""
-    fila = conexion.execute("SELECT * FROM fijos WHERE id = ?", (id_fijo,)).fetchone()
+def obtener_fijo(conexion, id_usuario, id_fijo):
+    """Un movimiento fijo de la cuenta, o None si no existe o es de otra cuenta."""
+    fila = conexion.execute(
+        "SELECT * FROM fijos WHERE id = ? AND usuario_id = ?", (id_fijo, id_usuario)
+    ).fetchone()
     return dict(fila) if fila else None
 
 
-def actualizar_fijo(conexion, id_fijo, nombre, tipo, categoria, monto, desde_mes):
-    """Cambia un fijo (por ejemplo, un aumento de sueldo). False si el id no existe."""
+def actualizar_fijo(conexion, id_usuario, id_fijo, nombre, tipo, categoria, monto, desde_mes):
+    """Cambia un fijo (por ejemplo, un aumento de sueldo). False si no existe o es de otra cuenta."""
     _validar_fijo(nombre, tipo, categoria, monto, desde_mes)
     cursor = conexion.execute(
         "UPDATE fijos SET nombre = ?, tipo = ?, categoria = ?, monto = ?, desde_mes = ?"
-        " WHERE id = ?",
-        (nombre.strip(), tipo, categoria.strip(), monto, desde_mes, id_fijo),
+        " WHERE id = ? AND usuario_id = ?",
+        (nombre.strip(), tipo, categoria.strip(), monto, desde_mes, id_fijo, id_usuario),
     )
     conexion.commit()
     return cursor.rowcount == 1
 
 
-def borrar_fijo(conexion, id_fijo):
+def borrar_fijo(conexion, id_usuario, id_fijo):
     """Quita un fijo (los movimientos ya registrados se quedan). False si no existía."""
-    cursor = conexion.execute("DELETE FROM fijos WHERE id = ?", (id_fijo,))
+    cursor = conexion.execute(
+        "DELETE FROM fijos WHERE id = ? AND usuario_id = ?", (id_fijo, id_usuario)
+    )
     conexion.commit()
     return cursor.rowcount == 1
 
 
-def meses_registrados(conexion, tipo, categoria):
+def meses_registrados(conexion, id_usuario, tipo, categoria):
     """Meses ("AAAA-MM") en los que hay al menos un movimiento de ese tipo y categoría.
 
     Así se sabe si el fijo de un mes ya se cobró o pagó.
     """
     filas = conexion.execute(
-        "SELECT DISTINCT substr(fecha, 1, 7) FROM movimientos WHERE tipo = ? AND categoria = ?",
-        (tipo, categoria),
+        "SELECT DISTINCT substr(fecha, 1, 7) FROM movimientos"
+        " WHERE usuario_id = ? AND tipo = ? AND categoria = ?",
+        (id_usuario, tipo, categoria),
     ).fetchall()
     return {fila[0] for fila in filas}
 
 
-def totales_por_mes(conexion, desde, hasta):
+def totales_por_mes(conexion, id_usuario, desde, hasta):
     """Ingresos y gastos de cada mes entre `desde` y `hasta` ("AAAA-MM", incluidos).
 
     Devuelve {"2026-12": {"ingresos": ..., "gastos": ...}, ...}.
@@ -419,11 +496,11 @@ def totales_por_mes(conexion, desde, hasta):
             COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN monto END), 0) AS ingresos,
             COALESCE(SUM(CASE WHEN tipo = 'gasto'   THEN monto END), 0) AS gastos
         FROM movimientos
-        WHERE substr(fecha, 1, 7) BETWEEN ? AND ?
+        WHERE usuario_id = ? AND substr(fecha, 1, 7) BETWEEN ? AND ?
         GROUP BY mes
         ORDER BY mes
         """,
-        (desde, hasta),
+        (id_usuario, desde, hasta),
     ).fetchall()
     return {fila["mes"]: {"ingresos": fila["ingresos"], "gastos": fila["gastos"]} for fila in filas}
 
@@ -439,8 +516,20 @@ def crear_usuario(conexion, correo, clave_hash):
         "INSERT INTO usuarios (correo, clave_hash, creado) VALUES (?, ?, ?)",
         (correo, clave_hash, date.today().isoformat()),
     )
+    id_usuario = cursor.lastrowid
+    if conexion.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 1:
+        # Primera cuenta: se queda con los datos de antes de que existieran las cuentas.
+        for adoptar in _ADOPTAR_DATOS_SIN_DUENO:
+            conexion.execute(adoptar, (id_usuario,))
     conexion.commit()
-    return cursor.lastrowid
+    return id_usuario
+
+
+_ADOPTAR_DATOS_SIN_DUENO = (
+    "UPDATE movimientos SET usuario_id = ? WHERE usuario_id IS NULL",
+    "UPDATE presupuestos SET usuario_id = ? WHERE usuario_id IS NULL",
+    "UPDATE fijos SET usuario_id = ? WHERE usuario_id IS NULL",
+)
 
 
 def obtener_usuario(conexion, id_usuario):

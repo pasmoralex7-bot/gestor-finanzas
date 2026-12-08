@@ -7,6 +7,8 @@ Los requisitos están en `docs/requisitos.md`.
 ## Decisiones (tomadas el 2026-12-07)
 - App web local (se usa en el navegador). Desde la fase 2 del plan de publicación tiene
   cuentas (Flask-Login, `app/cuentas.py`): toda página nueva pide sesión automáticamente.
+- Cada cuenta ve solo lo suyo: **toda función de `app/db.py` recibe `id_usuario` y filtra
+  por él**; en las rutas se pasa `usuario_actual()`. Una consulta nueva sin ese filtro es un error.
 - Una sola moneda: guaraníes (₲). Se muestran con punto de miles: ₲ 150.000.
 - Tecnología: Python 3.14 + Flask (web) + SQLite (base de datos, archivo en `datos/`) + pytest (tests).
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).

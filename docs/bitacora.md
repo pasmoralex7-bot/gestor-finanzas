@@ -504,3 +504,20 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   `formularios.js` (sin JavaScript dentro del HTML, por la CSP). El botón empieza oculto y
   solo aparece si el script funciona; al enviar, las contraseñas vuelven a ocultarse.
 - Probado en el navegador (modo claro y oscuro). Tests: 269 pasan.
+
+## 2026-12-08 — Publicación, fase 2 (2/3): cada cuenta con sus propios datos
+- Columna `usuario_id` (con `REFERENCES usuarios`) en movimientos, presupuestos y fijos.
+  `conectar` activa `PRAGMA foreign_keys`: un dato no puede ser de una cuenta inexistente.
+- **Toda función de `app/db.py` recibe `id_usuario` y filtra por él** (también al obtener,
+  cambiar o borrar por id: lo de otra cuenta es como si no existiera → la página da 404).
+  En `rutas.py` cada llamada pasa `usuario_actual()` (la cuenta que entró).
+- Presupuestos: antes la categoría era única en toda la base; ahora lo es dentro de cada
+  cuenta (`UNIQUE (usuario_id, categoria)`). SQLite no deja cambiarlo en una tabla
+  existente: se crea la nueva, se copian los datos y se borra la vieja.
+- **Migración de bases anteriores** (al arrancar, en `crear_tablas`): los datos pasan a la
+  primera cuenta. Si todavía no hay cuentas quedan sin dueño (invisibles para todos) y los
+  adopta la primera cuenta que se cree (`crear_usuario`).
+- Antes de migrar la base real: copia en `datos/respaldo-antes-fase2.sqlite` (ignorada por
+  git) y ensayo sobre otra copia (todo quedó en la cuenta 1; `integrity_check` ok).
+- Tests: `tests/test_db.py` usa una cuenta de prueba (`USUARIO`); tests nuevos de datos
+  separados, de no poder tocar lo ajeno y de las dos migraciones. 275 pasan, cobertura 100 %.

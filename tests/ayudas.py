@@ -5,6 +5,8 @@ import re
 # Datos inventados, solo para los tests.
 CORREO_DE_PRUEBA = "persona@ejemplo.com"
 CLAVE_DE_PRUEBA = "clave-de-prueba-123"
+# En una base nueva, la primera cuenta creada (la de cliente_con_sesion) tiene el id 1.
+ID_CUENTA_DE_PRUEBA = 1
 
 
 def codigo_csrf(html):

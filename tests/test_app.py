@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from app import create_app
-from tests.ayudas import cliente_con_sesion
+from tests.ayudas import ID_CUENTA_DE_PRUEBA, cliente_con_sesion
 
 # Opciones de la app en los tests. La protección CSRF se apaga para no tener que
 # copiar el código de seguridad en cada envío; los tests de "Seguridad" la encienden.
@@ -94,7 +94,7 @@ def primer_id(cliente):
     from app.db import conectar, listar_movimientos
 
     con = conectar(cliente.application.config["BASE_DE_DATOS"])
-    id_ = listar_movimientos(con)[0]["id"]
+    id_ = listar_movimientos(con, ID_CUENTA_DE_PRUEBA)[0]["id"]
     con.close()
     return id_
 
@@ -496,7 +496,7 @@ def id_del_primer_fijo(cliente):
     from app.db import conectar, listar_fijos
 
     con = conectar(cliente.application.config["BASE_DE_DATOS"])
-    id_ = listar_fijos(con)[0]["id"]
+    id_ = listar_fijos(con, ID_CUENTA_DE_PRUEBA)[0]["id"]
     con.close()
     return id_
 
@@ -565,7 +565,7 @@ def cantidad_de_movimientos(cliente):
     from app.db import conectar, listar_movimientos
 
     con = conectar(cliente.application.config["BASE_DE_DATOS"])
-    cantidad = len(listar_movimientos(con))
+    cantidad = len(listar_movimientos(con, ID_CUENTA_DE_PRUEBA))
     con.close()
     return cantidad
 
@@ -832,9 +832,10 @@ def test_registrar_salario_lo_deja_fijo_y_aparece_cobrar(cliente_el_dia):
 
     from app.db import conectar, listar_fijos
     con = conectar(cliente.application.config["BASE_DE_DATOS"])
-    assert listar_fijos(con) == [{
+    assert listar_fijos(con, ID_CUENTA_DE_PRUEBA) == [{
         "id": 1, "nombre": "Sueldo", "tipo": "ingreso", "categoria": "Sueldo",
         "monto": 3000000, "desde_mes": "2026-12",   # cuenta desde el mes actual
+        "usuario_id": ID_CUENTA_DE_PRUEBA,
     }]
     con.close()
 
@@ -1068,9 +1069,9 @@ def test_todos_los_formularios_post_llevan_el_codigo_csrf(cliente_con_csrf):
     app = cliente_con_csrf.application
     from app.db import agregar_fijo, agregar_movimiento, conectar, guardar_presupuesto
     con = conectar(app.config["BASE_DE_DATOS"])
-    id_mov = agregar_movimiento(con, "gasto", 45000, "2026-12-07", "Comida", "")
-    id_fijo = agregar_fijo(con, "Alquiler", "gasto", "Vivienda", 1500000, "2026-12")
-    guardar_presupuesto(con, "Comida", 800000)
+    id_mov = agregar_movimiento(con, ID_CUENTA_DE_PRUEBA, "gasto", 45000, "2026-12-07", "Comida", "")
+    id_fijo = agregar_fijo(con, ID_CUENTA_DE_PRUEBA, "Alquiler", "gasto", "Vivienda", 1500000, "2026-12")
+    guardar_presupuesto(con, ID_CUENTA_DE_PRUEBA, "Comida", 800000)
     con.close()
 
     paginas = ["/?mes=2026-12", "/fijos", "/presupuestos", f"/editar/{id_mov}", f"/fijos/{id_fijo}"]
@@ -1123,9 +1124,9 @@ def test_no_queda_javascript_dentro_del_html(cliente):
     """La política de seguridad bloquea el JavaScript escrito dentro del HTML: no debe haber."""
     from app.db import agregar_fijo, agregar_movimiento, conectar, guardar_presupuesto
     con = conectar(cliente.application.config["BASE_DE_DATOS"])
-    agregar_movimiento(con, "gasto", 45000, "2026-12-07", "Comida", "")
-    agregar_fijo(con, "Alquiler", "gasto", "Vivienda", 1500000, "2026-12")
-    guardar_presupuesto(con, "Comida", 800000)
+    agregar_movimiento(con, ID_CUENTA_DE_PRUEBA, "gasto", 45000, "2026-12-07", "Comida", "")
+    agregar_fijo(con, ID_CUENTA_DE_PRUEBA, "Alquiler", "gasto", "Vivienda", 1500000, "2026-12")
+    guardar_presupuesto(con, ID_CUENTA_DE_PRUEBA, "Comida", 800000)
     con.close()
 
     for pagina in ["/?mes=2026-12", "/fijos", "/presupuestos", "/evolucion", "/editar/1", "/fijos/1"]:
