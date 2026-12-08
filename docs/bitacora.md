@@ -494,3 +494,13 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   - Los tests tardan más (~50 s): cada uno crea una cuenta y scrypt es lento a propósito.
 - **Todavía** todas las cuentas ven los mismos datos: se separan en el paso 2/3.
 - Tests: 266 pasan, cobertura 100 %, Bandit sin avisos.
+
+## 2026-12-08 — Botón "Mostrar" en las contraseñas
+- Pedido del usuario antes de crear su cuenta: poder ver la contraseña mientras se escribe.
+- Cada campo de contraseña (Entrar: 1; Crear cuenta: 2) tiene un botón "Mostrar" dentro
+  del campo, a la derecha; al tocarlo pasa a "Ocultar". Es un botón discreto (no azul:
+  el azul es solo para la acción principal).
+- Plantilla reutilizable `_campo_clave.html` (macro `campo_clave`) y lógica en
+  `formularios.js` (sin JavaScript dentro del HTML, por la CSP). El botón empieza oculto y
+  solo aparece si el script funciona; al enviar, las contraseñas vuelven a ocultarse.
+- Probado en el navegador (modo claro y oscuro). Tests: 268 pasan.

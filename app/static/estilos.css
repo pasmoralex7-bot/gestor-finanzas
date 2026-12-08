@@ -168,6 +168,21 @@ input:hover, select:hover { border-color: var(--ceniza); }
 form.cuenta-campos { grid-template-columns: 1fr; }
 label.casilla { flex-direction: row; align-items: center; gap: 8px; }
 label.casilla input { height: auto; accent-color: var(--acento); }
+/* Contraseña con el botón "Mostrar" dentro del campo, a la derecha */
+.campo-clave { position: relative; display: flex; }
+.campo-clave input { flex: 1; padding-right: 88px; }
+button.ver-clave {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--tinta);
+  background: transparent;
+  border: 1px solid transparent;
+}
+button.ver-clave:hover { background: var(--hueso); border-color: transparent; }
 
 /* ---------- Botones y enlaces ---------- */
 

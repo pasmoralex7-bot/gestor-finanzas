@@ -1,0 +1,12 @@
+{# Campo de contraseña con botón "Mostrar" (lo maneja formularios.js). #}
+{% macro campo_clave(nombre, etiqueta, autocompletar, minimo=none) -%}
+  <label>{{ etiqueta }}
+    <span class="campo-clave">
+      <input type="password" id="campo-{{ nombre }}" name="{{ nombre }}"
+             autocomplete="{{ autocompletar }}" required
+             {%- if minimo %} minlength="{{ minimo }}"{% endif %}>
+      <button type="button" class="ver-clave" aria-controls="campo-{{ nombre }}"
+              aria-label="Mostrar contraseña" hidden>Mostrar</button>
+    </span>
+  </label>
+{%- endmacro %}

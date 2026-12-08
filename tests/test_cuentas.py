@@ -1,5 +1,6 @@
 """Cuentas: crear una, entrar, salir, y que nada se vea sin haber entrado."""
 
+import re
 from contextlib import closing
 
 import pytest
@@ -190,3 +191,23 @@ def test_mantener_la_sesion_solo_si_se_pide(app):
 
     assert sin_marcar.get_cookie("remember_token") is None
     assert marcado.get_cookie("remember_token") is not None
+
+
+# ---------- Botón "Mostrar" contraseña ----------
+
+@pytest.mark.parametrize("pagina, cantidad", [("/entrar", 1), ("/registrarse", 2)])
+def test_cada_contrasena_tiene_su_boton_mostrar(cliente, pagina, cantidad):
+    html = cliente.get(pagina).get_data(as_text=True)
+
+    botones = re.findall(r'<button type="button" class="ver-clave" aria-controls="([^"]+)"', html)
+    assert len(botones) == cantidad
+    for id_campo in botones:                       # cada botón apunta a un campo de contraseña
+        assert re.search(rf'<input type="password" id="{id_campo}"', html)
+
+
+def test_el_boton_mostrar_lo_maneja_un_archivo_aparte(cliente):
+    # Sin JavaScript dentro del HTML (CSP): lo maneja formularios.js, que carga en todas las páginas.
+    js = cliente.get("/static/formularios.js").get_data(as_text=True)
+
+    assert "ver-clave" in js
+    assert 'type = mostrar ? "text" : "password"' in js

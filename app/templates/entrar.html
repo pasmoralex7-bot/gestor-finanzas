@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_campo_clave.html" import campo_clave %}
 
 {% block titulo %}Entrar · Gestor de finanzas{% endblock %}
 
@@ -16,9 +17,7 @@
                value="{{ correo }}">
       </label>
 
-      <label>Contraseña
-        <input type="password" name="clave" autocomplete="current-password" required>
-      </label>
+      {{ campo_clave("clave", "Contraseña", "current-password") }}
 
       <label class="casilla">
         <input type="checkbox" name="recordar" value="si">
