@@ -29,6 +29,22 @@ Las dependencias se gestionan con [uv](https://docs.astral.sh/uv/).
    cd gestor-finanzas
    ```
    La primera vez que se ejecuta, uv instala Python y las dependencias automáticamente.
+3. Crear la base de datos en [Supabase](https://supabase.com/) (plan gratuito):
+   - **New project**. En "Advanced configuration" elegir la región más cercana (para
+     Paraguay: South America, São Paulo); "Americas" a secas puede quedar en EE. UU.
+   - Contraseña de la base: larga y solo con letras y números.
+   - Desmarcar "Expose new tables... to the Data API" y marcar "Enable RLS on new tables
+     automatically" (la app, además, protege sus tablas al crearlas).
+4. En el proyecto: **Connect → Session pooler**, copiar la dirección completa y ponerla en un
+   archivo `.env` en la carpeta del proyecto (nunca se sube a git), cambiando
+   `[YOUR-PASSWORD]` por la contraseña, **sin los corchetes**:
+   ```
+   DATABASE_URL=postgresql://postgres.<proyecto>:<contraseña>@<servidor>.pooler.supabase.com:5432/postgres
+   ```
+   Las tablas se crean solas la primera vez que se enciende la app.
+
+Nota: Supabase pausa los proyectos gratuitos que pasan una semana casi sin uso; se
+reactivan desde su panel.
 
 ## Uso
 - **Windows:** doble clic en `iniciar.bat`. Enciende la app y abre http://127.0.0.1:5000
@@ -40,7 +56,11 @@ Las dependencias se gestionan con [uv](https://docs.astral.sh/uv/).
   y abrir http://127.0.0.1:5000.
 
 La primera vez, crear una cuenta en "Crear cuenta" (correo y contraseña). Las contraseñas
-se guardan cifradas.
+se guardan cifradas. La app necesita internet (los datos están en Supabase).
+
+Quien venga de la versión con SQLite (`datos/finanzas.sqlite`) puede copiar sus datos una
+sola vez con `uv run python -m app.migrar_sqlite` (verifica filas y totales; el archivo
+SQLite no se modifica).
 
 Para programar (recarga sola con cada cambio): `uv run flask --app app run --debug`
 

@@ -602,3 +602,20 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   conexión comprueba que siga viva. En los tests no se usa (cientos de apps → cientos de
   pools); un test dedicado lo enciende y comprueba que las conexiones se reutilizan y vuelven.
 - 296 tests pasan, cobertura 100 %, Bandit sin avisos.
+
+## 2026-12-08 — Publicación, fase 3 (3/3): los datos reales, en Supabase
+- `app/migrar_sqlite.py` (copia única): abre el SQLite en solo lectura, copia cuentas y
+  datos en una transacción, compara filas y suma de montos por cuenta antes de confirmar,
+  y se niega si el destino ya tiene cuentas o hay datos sin dueño. Nunca muestra montos.
+  9 tests con datos inventados (incluida una copia que "pierde" una fila: se detecta y no
+  se guarda nada).
+  - Bandit: otra falsa alarma B608 (nombre de tabla de una lista fija), marcada y explicada.
+- Copia real: se cerró la app, respaldo en `datos/respaldo-antes-supabase.sqlite` y
+  `uv run python -m app.migrar_sqlite` → 1 cuenta, 1 movimiento, 0 presupuestos, 1 fijo;
+  filas y totales coinciden.
+- Verificado en Supabase: las 4 tablas con RLS activado y sin permisos para `anon` ni
+  `authenticated`.
+- Medido con la app real (pool, São Paulo): inicio ~525 ms (la primera visita ~820 ms,
+  abre la conexión); fijos, presupuestos, evolución y CSV 200-260 ms. Si el inicio se
+  siente lento, juntar algunas de sus consultas.
+- README: cómo crear el proyecto en Supabase y escribir `DATABASE_URL`. **Fase 3 terminada.**

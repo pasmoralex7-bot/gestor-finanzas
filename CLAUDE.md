@@ -16,7 +16,9 @@ Los requisitos están en `docs/requisitos.md`.
   Desde la fase 3 la base real está en Supabase (`DATABASE_URL` en `.env`); la de los tests es un
   PostgreSQL 17 local (`TEST_DATABASE_URL`, base `gestor_pruebas`). `tests/conftest.py` vacía las
   tablas antes de cada test y se niega a usar una base que no sea localhost/...pruebas.
-  `datos/finanzas.sqlite` (ignorado) queda solo como respaldo de la época SQLite.
+  `datos/finanzas.sqlite` (ignorado) queda solo como respaldo de la época SQLite (copiado a
+  Supabase con `app/migrar_sqlite.py`, una sola vez). Fuera de los tests la app usa un pool de
+  conexiones (`crear_pool`). Proyecto Supabase en São Paulo (`sa-east-1`), session pooler.
 - Toda tabla nueva debe sumarse a `NOMBRES_DE_TABLAS` en `app/db.py`: así se le activa RLS y
   se le quitan los permisos de la API pública de Supabase (un test lo exige).
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
@@ -29,7 +31,7 @@ Los requisitos están en `docs/requisitos.md`.
 - Chart.js 4.6.3 (gráficos) guardado en `app/static/vendor/` (sin CDN: funciona sin internet).
 
 ## Estado
-- Fase: **Versiones 1 y 2 completas** (2026-12-07). **Versión 3 en curso.**
+- Fase: Versiones 1-3 completas. Plan de publicación: fases 0-3 ✅ (2026-12-08); sigue la 4 (Beta).
 - Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
 - V2: filtros por mes/categoría + resumen ✅ · gráfico de gastos (Chart.js) ✅ · presupuestos con aviso ✅ · exportar CSV ✅
 - V3: movimientos fijos con botón "Cobrar sueldo" (elegir fecha y confirmar) y aviso ✅ · Evolución (comparar meses) ✅ · icono de la pestaña ✅

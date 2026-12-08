@@ -18,13 +18,8 @@ Es un proyecto de aprendizaje: los testers reportan errores y la app se pule pas
   `SECRET_KEY` y una configuración de producción con el modo debug apagado.
 
 ## Próximo paso (al retomar)
-Fase 3 aprobada (2026-12-08): **Supabase**. Commits: 1) código en PostgreSQL ✅
-2) seguridad en Supabase (RLS activado y sin permisos para la API pública, con test) ✅
-3) pasar los datos reales a Supabase (script con verificación) y actualizar README/guía.
-1. El usuario crea el proyecto en Supabase (región São Paulo) y pone `DATABASE_URL` (session
-   pooler, puerto 5432) en `.env`. Mientras tanto la app real NO se reinicia: el proceso
-   que está abierto sigue con el código anterior (SQLite).
-2. Seguir con el commit 3 de la fase 3 (cuando exista `DATABASE_URL`).
+1. Proponer al usuario el plan detallado de la **fase 4 (Beta)**: dónde alojar la app
+   (servidor con HTTPS), servidor de producción (waitress/gunicorn) y testers. Esperar aprobación.
 
 ## Fases
 
@@ -33,7 +28,7 @@ Fase 3 aprobada (2026-12-08): **Supabase**. Commits: 1) código en PostgreSQL �
 | 0. Red de seguridad | Medir la cobertura de los tests (pytest-cov). Activar en GitHub las alertas de Dependabot, el escaneo de secretos (con bloqueo al subir) y CodeQL. | ✅ Hecha (cobertura 100 %, 217 tests) |
 | 1. Blindaje | `SECRET_KEY` desde un `.env` (fuera de git), CSRF con Flask-WTF, cabeceras de seguridad, páginas de error genéricas, debug apagado en producción. Documentar los falsos positivos de Bandit. | ✅ Hecha (236 tests, cobertura 100 %, Bandit y pip-audit limpios) |
 | 2. Usuarios | Registro e inicio de sesión (Flask-Login, contraseñas cifradas). `usuario_id` en movimientos, presupuestos y fijos; cada consulta filtrada por usuario; tests que prueben que A no puede ver ni cambiar los datos de B. Los datos reales actuales pasan a la cuenta del dueño. | ✅ Hecha (289 tests, cobertura 100 %; aislamiento probado en `tests/test_aislamiento.py`) |
-| 3. Base de datos en producción | Decidir entre SQLite en el servidor y Supabase/PostgreSQL. `db.py` está aislado, así que el cambio queda contenido. En PostgreSQL, los montos en `BIGINT`. | En curso (2/3): Supabase |
+| 3. Base de datos en producción | Decidir entre SQLite en el servidor y Supabase/PostgreSQL. `db.py` está aislado, así que el cambio queda contenido. En PostgreSQL, los montos en `BIGINT`. | ✅ Hecha: Supabase (São Paulo), RLS + sin permisos de la API, pool de conexiones, datos copiados y verificados |
 | 4. Beta | Servidor con HTTPS y servidor de producción (waitress/gunicorn). Testers con datos inventados. Errores en GitHub Issues (Sentry opcional). | Pendiente |
 | 5. Antes de abrir al público | Auditoría completa (skill security-audit), límite de intentos de inicio de sesión, pruebas en el sitio real (OWASP ZAP baseline solo sobre nuestro sitio, securityheaders.com, SSL Labs). | Pendiente |
 
