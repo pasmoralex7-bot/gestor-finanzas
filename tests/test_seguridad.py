@@ -45,3 +45,15 @@ def test_no_borra_lo_que_ya_habia_en_el_env(tmp_path, sin_clave):
     texto = archivo.read_text(encoding="utf-8")
     assert texto.startswith("OTRA_COSA=1\n")
     assert f"SECRET_KEY={clave}\n" in texto
+
+
+def test_la_app_sin_clave_la_toma_del_env(tmp_path, sin_clave, monkeypatch):
+    # Se usa un .env temporal: el test nunca toca el .env real del proyecto.
+    archivo = tmp_path / ".env"
+    monkeypatch.setattr("app.ARCHIVO_ENV", archivo)
+    from app import create_app
+
+    app = create_app({"TESTING": True, "BASE_DE_DATOS": tmp_path / "prueba.sqlite"})
+
+    assert len(app.config["SECRET_KEY"]) == 64
+    assert app.config["SECRET_KEY"] in archivo.read_text(encoding="utf-8")

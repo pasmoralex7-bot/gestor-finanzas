@@ -6,6 +6,7 @@ from flask import Flask
 
 from app.db import conectar, crear_tablas
 from app.dinero import formatear_monto
+from app.errores import registrar_errores
 from app.rutas import registrar_rutas
 from app.seguridad import agregar_cabeceras, clave_secreta, csrf
 
@@ -50,4 +51,5 @@ def create_app(config=None):
     app.add_template_filter(formatear_monto, "guaranies")
 
     registrar_rutas(app)
+    registrar_errores(app)
     return app

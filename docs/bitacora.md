@@ -449,3 +449,23 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   gráficos, modo oscuro (se guarda al recargar), contador, "Cancelar" y la confirmación
   de borrar (Cancelar no borra, Aceptar sí) funcionan.
 - Tests: 229 pasan.
+
+## 2026-12-08 — Publicación, fase 1 (3/3): páginas de error y revisión con Bandit
+- **Páginas de error propias** (`app/errores.py`, plantilla `error.html`): 400, 404, 405,
+  413 y 500 se muestran en español, con el diseño de la app y un botón "Volver al inicio".
+  Nunca muestran el detalle técnico (queda solo en la ventana del servidor). Si falla el
+  código de seguridad del formulario (CSRF) dice "El formulario caducó" y cómo seguir.
+  - Se registra un manejador para `HTTPException` (todos los códigos HTTP) y otro para
+    500, que también atrapa cualquier fallo inesperado del código.
+- **Bandit:** las 3 falsas alarmas B608 de `app/db.py` quedan marcadas con `# nosec B608`
+  y un comentario que explica por qué no hay riesgo. Ahora: "No issues identified".
+  - Error: la marca no servía en la línea de `conexion.execute(`. Bandit avisa en la
+    línea del texto SQL; en las consultas de varias líneas va al final del texto
+    (`""",  # nosec B608`). Además, la palabra "nosec" escrita dentro de un comentario
+    explicativo lo confunde: no usarla fuera de la marca.
+- **pip-audit:** sin vulnerabilidades conocidas.
+- Se agregó un test de la app tomando la clave del `.env` (con un `.env` temporal):
+  cobertura otra vez al 100 %.
+- `.coverage` (resultado temporal de pytest-cov) se había subido a git en la fase 0:
+  se quitó del repositorio y se agregó a `.gitignore`.
+- Tests: 236 pasan. **Fase 1 terminada.**

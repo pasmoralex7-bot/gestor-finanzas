@@ -159,8 +159,12 @@ def listar_movimientos(conexion, mes=None, categoria=None):
     `mes` ("AAAA-MM") y `categoria` son filtros opcionales: None = sin filtrar.
     """
     donde, valores = _condiciones(mes, categoria)
+    # Bandit avisa de "posible inyección SQL" porque se pega texto a la consulta (marcado abajo).
+    # Es falsa alarma: `donde` solo contiene texto fijo armado por _condiciones(), y los
+    # datos de la persona van aparte, en `valores`, con "?".
     filas = conexion.execute(
-        f"SELECT * FROM movimientos{donde} ORDER BY fecha DESC, id DESC", valores
+        f"SELECT * FROM movimientos{donde} ORDER BY fecha DESC, id DESC",  # nosec B608
+        valores,
     ).fetchall()
     return [dict(fila) for fila in filas]
 
@@ -168,13 +172,16 @@ def listar_movimientos(conexion, mes=None, categoria=None):
 def resumir(conexion, mes=None, categoria=None):
     """Totales de ingresos y gastos (con los mismos filtros que la lista)."""
     donde, valores = _condiciones(mes, categoria)
+    # Bandit avisa de "posible inyección SQL" porque se pega texto a la consulta (marcado abajo).
+    # Es falsa alarma: `donde` solo contiene texto fijo armado por _condiciones(), y los
+    # datos de la persona van aparte, en `valores`, con "?".
     ingresos, gastos = conexion.execute(
         f"""
         SELECT
             COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN monto END), 0),
             COALESCE(SUM(CASE WHEN tipo = 'gasto'   THEN monto END), 0)
         FROM movimientos{donde}
-        """,
+        """,  # nosec B608
         valores,
     ).fetchone()
     return {"ingresos": ingresos, "gastos": gastos, "balance": ingresos - gastos}
@@ -237,13 +244,16 @@ def gastos_por_categoria(conexion, mes=None, categoria=None):
     donde, valores = _condiciones(mes, categoria)
     # Añadir "solo gastos" a los filtros que ya hubiera.
     donde += (" AND " if donde else " WHERE ") + "tipo = 'gasto'"
+    # Bandit avisa de "posible inyección SQL" porque se pega texto a la consulta (marcado abajo).
+    # Es falsa alarma: `donde` solo contiene texto fijo armado por _condiciones(), y los
+    # datos de la persona van aparte, en `valores`, con "?".
     filas = conexion.execute(
         f"""
         SELECT categoria, SUM(monto) AS total
         FROM movimientos{donde}
         GROUP BY categoria
         ORDER BY total DESC, categoria
-        """,
+        """,  # nosec B608
         valores,
     ).fetchall()
     return [dict(fila) for fila in filas]

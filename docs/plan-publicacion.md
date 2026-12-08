@@ -18,16 +18,14 @@ Es un proyecto de aprendizaje: los testers reportan errores y la app se pule pas
   `SECRET_KEY` y una configuración de producción con el modo debug apagado.
 
 ## Próximo paso (al retomar)
-1. Revisar el resultado del primer análisis de CodeQL (pestaña Security del repositorio
-   en GitHub, o `gh run list -R pasmoralex7-bot/gestor-finanzas`).
-2. Proponer al usuario el plan detallado de la **fase 1 (Blindaje)** y esperar su aprobación.
+1. Proponer al usuario el plan detallado de la **fase 2 (Usuarios)** y esperar su aprobación.
 
 ## Fases
 
 | Fase | Qué se hace | Estado |
 |---|---|---|
 | 0. Red de seguridad | Medir la cobertura de los tests (pytest-cov). Activar en GitHub las alertas de Dependabot, el escaneo de secretos (con bloqueo al subir) y CodeQL. | ✅ Hecha (cobertura 100 %, 217 tests) |
-| 1. Blindaje | `SECRET_KEY` desde un `.env` (fuera de git), CSRF con Flask-WTF, cabeceras de seguridad, páginas de error genéricas, debug apagado en producción. Documentar los falsos positivos de Bandit. | Pendiente |
+| 1. Blindaje | `SECRET_KEY` desde un `.env` (fuera de git), CSRF con Flask-WTF, cabeceras de seguridad, páginas de error genéricas, debug apagado en producción. Documentar los falsos positivos de Bandit. | ✅ Hecha (236 tests, cobertura 100 %, Bandit y pip-audit limpios) |
 | 2. Usuarios | Registro e inicio de sesión (Flask-Login, contraseñas cifradas). `usuario_id` en movimientos, presupuestos y fijos; cada consulta filtrada por usuario; tests que prueben que A no puede ver ni cambiar los datos de B. Los datos reales actuales pasan a la cuenta del dueño. | Pendiente |
 | 3. Base de datos en producción | Decidir entre SQLite en el servidor y Supabase/PostgreSQL. `db.py` está aislado, así que el cambio queda contenido. En PostgreSQL, los montos en `BIGINT`. | Pendiente |
 | 4. Beta | Servidor con HTTPS y servidor de producción (waitress/gunicorn). Testers con datos inventados. Errores en GitHub Issues (Sentry opcional). | Pendiente |

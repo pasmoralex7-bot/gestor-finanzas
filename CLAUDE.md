@@ -11,6 +11,10 @@ Los requisitos están en `docs/requisitos.md`.
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
 - Seguridad: Flask-WTF (CSRF en todos los formularios POST) y python-dotenv (lee `.env`).
   La clave secreta (`SECRET_KEY`) vive en `.env`, se crea sola si falta y nunca va a git.
+- Cabeceras de seguridad con CSP (`app/seguridad.py`): **nada de JavaScript dentro del HTML**
+  (ni `<script>` con código ni `onclick`/`onsubmit`); todo va en archivos de `app/static/`.
+  Confirmaciones: `data-confirmar="..."`; botón que cierra un desplegable: clase `cancelar`.
+- Páginas de error propias en `app/errores.py` (sin detalles internos).
 - Chart.js 4.6.3 (gráficos) guardado en `app/static/vendor/` (sin CDN: funciona sin internet).
 
 ## Estado

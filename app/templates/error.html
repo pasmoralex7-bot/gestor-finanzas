@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ titulo }} · Gestor de finanzas{% endblock %}
+
+{% block contenido %}
+  <section class="pagina-error">
+    <p class="etiqueta">Error {{ codigo }}</p>
+    <h2>{{ titulo }}</h2>
+    <p class="vacio">{{ explicacion }}</p>
+    <p><a class="boton-fantasma" href="{{ url_for('inicio') }}">Volver al inicio</a></p>
+  </section>
+{% endblock %}

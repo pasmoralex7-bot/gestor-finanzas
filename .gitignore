@@ -30,3 +30,6 @@ graphify-out/
 
 # Archivos temporales de la herramienta de navegador (Playwright)
 .playwright-mcp/
+
+# Resultados de la cobertura de tests (pytest-cov)
+.coverage
