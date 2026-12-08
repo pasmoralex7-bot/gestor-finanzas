@@ -34,7 +34,7 @@
               <td class="acciones">
                 <a class="boton-fantasma" href="{{ url_for('editar_fijo', id_fijo=f.id) }}">Cambiar</a>
                 <form method="post" action="{{ url_for('borrar_fijo_web', id_fijo=f.id) }}"
-                      onsubmit="return confirm('¿Quitar este movimiento fijo? Los ya registrados se quedan.');">
+                      data-confirmar="¿Quitar este movimiento fijo? Los ya registrados se quedan.">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="borrar">Quitar</button>
                 </form>

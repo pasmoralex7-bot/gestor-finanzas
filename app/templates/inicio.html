@@ -29,8 +29,7 @@
             <p class="nota-chica">Queda guardado para cada mes. Se puede cambiar cuando quieras.</p>
             <div class="botones">
               <button type="submit">Guardar salario</button>
-              <button type="button" class="cancelar"
-                      onclick="this.closest('details').open = false">Cancelar</button>
+              <button type="button" class="cancelar">Cancelar</button>
             </div>
           </form>
         </details>
@@ -56,8 +55,7 @@
                 </label>
                 <div class="botones">
                   <button type="submit">{{ b.confirmar }}</button>
-                  <button type="button" class="cancelar"
-                          onclick="this.closest('details').open = false">Cancelar</button>
+                  <button type="button" class="cancelar">Cancelar</button>
                 </div>
               </form>
             </details>
@@ -176,9 +174,9 @@
               <td class="monto">{{ (m.monto if m.tipo == 'ingreso' else -m.monto) | guaranies }}</td>
               <td class="acciones">
                 <a class="boton-fantasma" href="{{ url_for('editar', id_movimiento=m.id) }}">Editar</a>
-                {# confirm() muestra "¿Seguro?"; si se pulsa Cancelar, no se envía. #}
+                {# data-confirmar: formularios.js pregunta "¿Seguro?"; con Cancelar no se envía. #}
                 <form method="post" action="{{ url_for('borrar', id_movimiento=m.id) }}"
-                      onsubmit="return confirm('¿Borrar este movimiento? No se puede deshacer.');">
+                      data-confirmar="¿Borrar este movimiento? No se puede deshacer.">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="borrar">Borrar</button>
                 </form>

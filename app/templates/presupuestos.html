@@ -53,7 +53,7 @@
               </td>
               <td class="acciones">
                 <form method="post" action="{{ url_for('borrar_presupuesto_web') }}"
-                      onsubmit="return confirm('¿Quitar este presupuesto?');">
+                      data-confirmar="¿Quitar este presupuesto?">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="categoria" value="{{ p.categoria }}">
                   <button type="submit" class="borrar">Quitar</button>

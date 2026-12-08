@@ -429,3 +429,23 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Probado en el navegador con la protección encendida: registrar salario, cobrar,
   nuevo gasto, borrar y presupuestos.
 - Tests: 226 pasan.
+
+## 2026-12-08 — Publicación, fase 1 (2/3): cabeceras de seguridad y JavaScript fuera del HTML
+- **Cabeceras** (`app/seguridad.py`, `agregar_cabeceras`, en cada respuesta):
+  `Content-Security-Policy` (solo se cargan scripts, estilos e imágenes del propio sitio;
+  la página no se puede meter dentro de otra), `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y `Permissions-Policy`
+  (sin cámara, micrófono ni ubicación).
+- **Por qué mover el JavaScript:** la política `script-src 'self'` bloquea todo script
+  escrito dentro del HTML (así se frena un ataque XSS aunque alguien lograra colar código).
+  - El script del `<head>` que elige el modo claro/oscuro pasó a `tema-inicial.js`
+    (se sigue cargando antes de dibujar la página, sin parpadeo).
+  - Los `onsubmit="return confirm(...)"` pasaron a `data-confirmar="..."` y los
+    `onclick` de "Cancelar" a la clase `cancelar`; los atiende `formularios.js`.
+- Se permite `style="..."` dentro de las etiquetas (`style-src-attr 'unsafe-inline'`)
+  porque lo usan el retraso de las animaciones (`--i`) y el ancho de las barras de
+  presupuesto. Es un riesgo bajo: no ejecuta código.
+- Probado en el navegador: ningún aviso de bloqueo en la consola en ninguna página;
+  gráficos, modo oscuro (se guarda al recargar), contador, "Cancelar" y la confirmación
+  de borrar (Cancelar no borra, Aceptar sí) funcionan.
+- Tests: 229 pasan.

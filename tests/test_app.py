@@ -919,13 +919,18 @@ def test_todas_las_paginas_tienen_el_boton_de_modo_oscuro(cliente, pagina):
 
 
 def test_el_modo_se_aplica_antes_de_dibujar_la_pagina(cliente):
-    """El script que elige el modo va en <head>, antes de los estilos: así no hay parpadeo."""
+    """tema-inicial.js va en <head>, antes de los estilos: así no hay parpadeo."""
     html = cliente.get("/").get_data(as_text=True)
     cabeza = html.split("</head>")[0]
 
-    assert 'localStorage.getItem("tema")' in cabeza
-    assert "prefers-color-scheme: dark" in cabeza
-    assert cabeza.index("data-tema") < cabeza.index("estilos.css")
+    assert cabeza.index("/static/tema-inicial.js") < cabeza.index("estilos.css")
+
+    respuesta = cliente.get("/static/tema-inicial.js")
+    js = respuesta.get_data(as_text=True)
+    respuesta.close()
+    assert 'localStorage.getItem("tema")' in js
+    assert "prefers-color-scheme: dark" in js
+    assert "data-tema" in js
 
 
 def test_los_estilos_tienen_colores_para_el_modo_oscuro(cliente):
@@ -1092,3 +1097,47 @@ def test_ajustes_de_produccion(cliente):
     assert config["SESSION_COOKIE_HTTPONLY"] is True     # el JavaScript no puede leer la cookie
     assert config["SESSION_COOKIE_SAMESITE"] == "Lax"    # otras webs no la envían en formularios
     assert cliente.application.debug is False
+
+
+# ---------- Seguridad: cabeceras ----------
+
+def test_cabeceras_de_seguridad_en_todas_las_respuestas(cliente):
+    for direccion in ["/", "/evolucion", "/static/estilos.css", "/exportar.csv?mes="]:
+        respuesta = cliente.get(direccion)
+        cabeceras = respuesta.headers
+        respuesta.close()
+
+        politica = cabeceras["Content-Security-Policy"]
+        assert "default-src 'self'" in politica
+        assert "script-src 'self'" in politica          # solo scripts de la propia app
+        assert "frame-ancestors 'none'" in politica     # ninguna web puede meterla en un marco
+        assert "form-action 'self'" in politica         # los formularios solo se envían a la app
+        assert "'unsafe-inline'" not in politica.split("script-src")[1].split(";")[0]
+        assert cabeceras["X-Content-Type-Options"] == "nosniff"
+        assert cabeceras["X-Frame-Options"] == "DENY"
+        assert cabeceras["Referrer-Policy"] == "same-origin"
+
+
+def test_no_queda_javascript_dentro_del_html(cliente):
+    """La política de seguridad bloquea el JavaScript escrito dentro del HTML: no debe haber."""
+    from app.db import agregar_fijo, agregar_movimiento, conectar, guardar_presupuesto
+    con = conectar(cliente.application.config["BASE_DE_DATOS"])
+    agregar_movimiento(con, "gasto", 45000, "2026-12-07", "Comida", "")
+    agregar_fijo(con, "Alquiler", "gasto", "Vivienda", 1500000, "2026-12")
+    guardar_presupuesto(con, "Comida", 800000)
+    con.close()
+
+    for pagina in ["/?mes=2026-12", "/fijos", "/presupuestos", "/evolucion", "/editar/1", "/fijos/1"]:
+        html = cliente.get(pagina).get_data(as_text=True)
+        assert not re.search(r"\son[a-z]+=", html), pagina           # onclick=, onsubmit=...
+        for script in re.findall(r"<script([^>]*)>", html):
+            assert "src=" in script or 'type="application/json"' in script, (pagina, script)
+
+
+def test_las_confirmaciones_siguen_estando(cliente):
+    registrar(cliente)
+    html = cliente.get("/?mes=2026-12").get_data(as_text=True)
+
+    # El texto de la pregunta va en el HTML; formularios.js la muestra antes de enviar.
+    assert 'data-confirmar="¿Borrar este movimiento? No se puede deshacer."' in html
+    assert "/static/formularios.js" in html

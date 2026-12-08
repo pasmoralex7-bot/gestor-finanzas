@@ -38,3 +38,42 @@ def clave_secreta(archivo_env):
                 f" No compartirla ni subirla a git.\nSECRET_KEY={clave}\n")
     os.environ["SECRET_KEY"] = clave
     return clave
+
+
+# Política de contenido (CSP): de dónde puede cargar cosas la página.
+# - Todo solo de la propia app ('self'): scripts, estilos, imágenes.
+# - Ningún JavaScript escrito dentro del HTML (por eso los comportamientos van en .js).
+# - Atributos style="..." sí (style-src-attr): solo cambian el aspecto, no ejecutan nada
+#   (los usan el ancho de las barras y el orden de las animaciones).
+# - Ninguna web puede mostrar la app dentro de un marco (frame-ancestors 'none') y los
+#   formularios solo se envían a la propia app (form-action 'self').
+POLITICA_DE_CONTENIDO = "; ".join([
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+
+CABECERAS_DE_SEGURIDAD = {
+    "Content-Security-Policy": POLITICA_DE_CONTENIDO,
+    # El navegador no "adivina" el tipo de un archivo (un .txt no se ejecuta como script).
+    "X-Content-Type-Options": "nosniff",
+    # Lo mismo que frame-ancestors, para navegadores antiguos.
+    "X-Frame-Options": "DENY",
+    # Al salir hacia otra web, no se le dice desde qué página de la app venías.
+    "Referrer-Policy": "same-origin",
+    # La app no usa cámara, micrófono ni ubicación: quedan bloqueados.
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
+
+def agregar_cabeceras(respuesta):
+    """Se ejecuta después de cada respuesta (after_request) y le agrega las cabeceras."""
+    for nombre, valor in CABECERAS_DE_SEGURIDAD.items():
+        respuesta.headers.setdefault(nombre, valor)
+    return respuesta

@@ -4,16 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Gestor de finanzas{% endblock %}</title>
-  <script>
-    // Modo claro u oscuro, ANTES de dibujar la página (así no hay un parpadeo blanco).
-    // Se usa lo que la persona eligió (guardado en el navegador); si nunca eligió,
-    // el modo de su sistema (Windows en oscuro → app en oscuro).
-    (function () {
-      var guardado = localStorage.getItem("tema");
-      var sistemaOscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.setAttribute("data-tema", guardado || (sistemaOscuro ? "oscuro" : "claro"));
-    })();
-  </script>
+  {# Modo claro u oscuro ANTES de dibujar la página (sin parpadeo). Va en <head>, antes de los estilos. #}
+  <script src="{{ url_for('static', filename='tema-inicial.js') }}"></script>
   <link rel="icon" href="{{ url_for('static', filename='icono.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
 </head>
@@ -38,5 +30,6 @@
   </main>
   <script src="{{ url_for('static', filename='tema.js') }}"></script>
   <script src="{{ url_for('static', filename='animaciones.js') }}"></script>
+  <script src="{{ url_for('static', filename='formularios.js') }}"></script>
 </body>
 </html>

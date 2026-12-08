@@ -7,7 +7,7 @@ from flask import Flask
 from app.db import conectar, crear_tablas
 from app.dinero import formatear_monto
 from app.rutas import registrar_rutas
-from app.seguridad import clave_secreta, csrf
+from app.seguridad import agregar_cabeceras, clave_secreta, csrf
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -37,6 +37,7 @@ def create_app(config=None):
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = clave_secreta(ARCHIVO_ENV)
     csrf.init_app(app)
+    app.after_request(agregar_cabeceras)
 
     # Crear la carpeta y la tabla si todavía no existen.
     ruta = Path(app.config["BASE_DE_DATOS"])
