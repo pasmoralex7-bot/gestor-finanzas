@@ -1143,3 +1143,26 @@ def test_las_confirmaciones_siguen_estando(cliente):
     # El texto de la pregunta va en el HTML; formularios.js la muestra antes de enviar.
     assert 'data-confirmar="¿Borrar este movimiento? No se puede deshacer."' in html
     assert "/static/formularios.js" in html
+
+
+# ---------- Pool de conexiones (la app real reutiliza conexiones) ----------
+
+def test_sin_modo_de_pruebas_la_app_usa_un_pool_de_conexiones(base_de_datos):
+    app = create_app({"SECRET_KEY": "clave-de-pruebas", "WTF_CSRF_ENABLED": False,
+                      "BASE_DE_DATOS": base_de_datos})
+    pool = app.extensions["pool"]
+    try:
+        cliente = cliente_con_sesion(app)
+        for _ in range(5):
+            assert cliente.get("/").status_code == 200
+
+        estado = pool.get_stats()
+        assert estado["requests_num"] >= 5                 # cada visita pidió una conexión al pool...
+        assert estado["connections_num"] <= 2             # ...pero casi no se abrieron conexiones nuevas
+        assert estado["pool_available"] == estado["pool_size"]   # y todas volvieron al pool
+    finally:
+        pool.close()
+
+
+def test_en_modo_de_pruebas_no_hay_pool(cliente):
+    assert "pool" not in cliente.application.extensions

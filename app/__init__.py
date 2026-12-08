@@ -7,7 +7,7 @@ from dotenv import dotenv_values
 from flask import Flask
 
 from app.cuentas import registrar_cuentas
-from app.db import conectar, crear_tablas
+from app.db import conectar, crear_pool, crear_tablas
 from app.dinero import formatear_monto
 from app.errores import registrar_errores
 from app.rutas import registrar_rutas
@@ -56,6 +56,10 @@ def create_app(config=None):
     # Crear las tablas si todavía no existen.
     with conectar(app.config["BASE_DE_DATOS"]) as conexion:
         crear_tablas(conexion)
+    # Pool de conexiones (ver crear_pool). En los tests no: cada test crea su propia app
+    # y cientos de pools abiertos agotarían las conexiones de PostgreSQL.
+    if app.config.get("USAR_POOL", not app.testing):
+        app.extensions["pool"] = crear_pool(app.config["BASE_DE_DATOS"])
 
     # En el HTML se podrá escribir {{ 150000 | guaranies }} → "₲ 150.000".
     app.add_template_filter(formatear_monto, "guaranies")

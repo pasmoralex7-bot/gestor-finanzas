@@ -55,7 +55,7 @@ def test_formulario_sin_codigo_de_seguridad_da_400_propio(base_de_datos):
 def test_error_inesperado_da_500_sin_detalles(base_de_datos):
     # Fuera del modo de pruebas el error no se "propaga": la app muestra su página 500.
     app = create_app({"SECRET_KEY": "clave-de-pruebas", "WTF_CSRF_ENABLED": False,
-                      "BASE_DE_DATOS": base_de_datos})
+                      "BASE_DE_DATOS": base_de_datos, "USAR_POOL": False})
 
     def falla():
         raise RuntimeError("detalle interno secreto")

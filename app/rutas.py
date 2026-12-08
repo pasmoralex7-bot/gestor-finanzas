@@ -82,16 +82,25 @@ def usuario_actual():
 
 
 def obtener_conexion():
-    """Abre la base de datos una vez por visita y la reutiliza durante esa visita."""
+    """Una conexión por visita (del pool, si la app tiene uno), reutilizada durante la visita."""
     if "conexion" not in g:
-        g.conexion = conectar(current_app.config["BASE_DE_DATOS"])
+        pool = current_app.extensions.get("pool")
+        g.conexion = pool.getconn() if pool else conectar(current_app.config["BASE_DE_DATOS"])
     return g.conexion
 
 
 def cerrar_conexion(error=None):
     """Flask llama a esta función al terminar cada visita."""
     conexion = g.pop("conexion", None)
-    if conexion is not None:
+    if conexion is None:
+        return
+    pool = current_app.extensions.get("pool")
+    if pool:
+        # Lo guardado ya se confirmó (commit); se descarta lo que quedara a medias
+        # y la conexión vuelve al pool, lista para la próxima visita.
+        conexion.rollback()
+        pool.putconn(conexion)
+    else:
         conexion.close()
 
 

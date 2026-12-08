@@ -15,6 +15,7 @@ from datetime import date
 import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 TIPOS_VALIDOS = ("ingreso", "gasto")
 
@@ -26,6 +27,23 @@ def conectar(direccion):
     """Abre una conexión a la base de datos de esa dirección (postgresql://...)."""
     # dict_row: cada fila llega como diccionario, fila["monto"] en vez de fila[2].
     return psycopg.connect(direccion, row_factory=dict_row)
+
+
+def crear_pool(direccion):
+    """Un "pool": unas pocas conexiones que quedan abiertas y se reutilizan.
+
+    Conectarse a Supabase cuesta unos 300 ms; con el pool solo se paga una vez, no en cada
+    página. check_connection comprueba que la conexión siga viva antes de prestarla
+    (Supabase puede cortar las que pasan mucho tiempo sin uso).
+    """
+    return ConnectionPool(
+        direccion,
+        kwargs={"row_factory": dict_row},
+        min_size=1,
+        max_size=4,
+        check=ConnectionPool.check_connection,
+        open=True,
+    )
 
 
 # Montos en BIGINT: números enteros (los guaraníes no tienen céntimos), hasta

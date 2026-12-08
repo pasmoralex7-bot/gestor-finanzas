@@ -584,3 +584,21 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   permisos, como hace Supabase), así el test comprueba que de verdad se quitan.
   - Guardia: un test recorre TODAS las tablas de la base y falla si alguna no tiene RLS.
 - 294 tests pasan, cobertura 100 %, Bandit sin avisos.
+
+## 2026-12-08 — Supabase: región São Paulo y pool de conexiones
+- Primer proyecto de Supabase: quedó en Ohio (`us-east-2`), porque el formulario solo
+  ofrece zonas generales ("Americas") y la región exacta está en "Advanced configuration".
+  Medido desde Paraguay: conectar ~1.200 ms, cada consulta ~200 ms (3-4 s por página).
+  Se borró y se creó otro en **São Paulo** (`sa-east-1`): conectar ~300 ms, consulta ~42 ms.
+  Al crearlo: desmarcado "Expose new tables... to the Data API" y marcado "Enable RLS on
+  new tables automatically" (dos barreras más, además de las del código).
+- Errores al escribir `DATABASE_URL`: quedaron partes del ejemplo (`xxxxx`, `aws-...`) y
+  los corchetes de `[YOUR-PASSWORD]`. Lección: copiar la dirección completa desde
+  "Connect → Session pooler" y quitar los corchetes. Una contraseña con símbolos debe ir
+  codificada en la dirección (`urllib.parse.quote`).
+- **Pool de conexiones** (`psycopg_pool`, dependencia nueva vía `psycopg[binary,pool]`):
+  `crear_pool` en `db.py` deja de 1 a 4 conexiones abiertas y las reutiliza, así los
+  ~300 ms de conectarse se pagan una vez y no en cada página. Antes de prestar una
+  conexión comprueba que siga viva. En los tests no se usa (cientos de apps → cientos de
+  pools); un test dedicado lo enciende y comprueba que las conexiones se reutilizan y vuelven.
+- 296 tests pasan, cobertura 100 %, Bandit sin avisos.
