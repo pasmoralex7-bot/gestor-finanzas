@@ -7,6 +7,12 @@
   {# Modo claro u oscuro ANTES de dibujar la página (sin parpadeo). Va en <head>, antes de los estilos. #}
   <script src="{{ url_for('static', filename='tema-inicial.js') }}"></script>
   <link rel="icon" href="{{ url_for('static', filename='icono.svg') }}" type="image/svg+xml">
+  {# Para instalarla en el celular ("Agregar a pantalla de inicio"): nombre, icono y que se
+     abra a pantalla completa, sin la barra del navegador. #}
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icono-180.png') }}">
+  <meta name="apple-mobile-web-app-title" content="Finanzas">
+  <meta name="theme-color" content="#121212">
   <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
 </head>
 <body>

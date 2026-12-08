@@ -666,3 +666,17 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Comprobado: ningún elemento más ancho que la pantalla en inicio, fijos, presupuestos,
   evolución y editar. 323 tests pasan.
 - Lección: una copia de la app sin `--debug` no relee las plantillas; reiniciarla tras cambiarlas.
+
+## 2026-12-08 — Instalarla en el celular (PWA)
+- La idea del usuario es tener una app descargable. Primer paso, sin tiendas: PWA, la
+  página se instala con "Agregar a pantalla de inicio" y se abre a pantalla completa.
+- `public/static/manifest.webmanifest`: nombre ("Finanzas" bajo el icono), `start_url` `/`,
+  `display: standalone`, colores del modo oscuro. En `base.html`: manifest,
+  `apple-touch-icon`, título para iPhone y `theme-color`.
+- Iconos `icono-180/192/512.png` generados desde `icono-app.svg` (cuadrado sin esquinas,
+  el celular las redondea; ₲ dentro de la zona segura) con el navegador de Playwright.
+- Sin service worker (modo sin conexión): la app necesita internet igual (Supabase) y
+  guardar páginas con datos financieros en el celular agrega riesgo sin mucho beneficio.
+- 5 tests nuevos (enlaces, manifiesto servido sin sesión y con su tipo, PNG del tamaño
+  justo). 328 tests pasan.
+- La app instalada guarda su propia sesión: hay que entrar una vez dentro de ella.

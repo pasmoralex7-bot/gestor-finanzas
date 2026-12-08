@@ -915,6 +915,40 @@ def test_la_descripcion_de_la_tabla_se_puede_ocultar_en_el_celular(cliente):
     assert '<td class="descripcion">Almuerzo</td>' in html
 
 
+# ---------- Instalarla en el celular (PWA) ----------
+
+def test_las_paginas_enlazan_el_manifiesto_y_el_icono_del_iphone(cliente):
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert '<link rel="manifest" href="/static/manifest.webmanifest">' in html
+    assert '<link rel="apple-touch-icon" href="/static/icono-180.png">' in html
+
+
+def test_el_manifiesto_describe_la_app(base_de_datos):
+    import json
+    # Sin sesión: el celular lo pide antes de que la persona entre.
+    cliente = create_app({**CONFIG_DE_PRUEBA, "BASE_DE_DATOS": base_de_datos}).test_client()
+    respuesta = cliente.get("/static/manifest.webmanifest")
+    manifiesto = json.loads(respuesta.get_data(as_text=True))
+    respuesta.close()
+
+    assert respuesta.status_code == 200
+    assert respuesta.mimetype == "application/manifest+json"
+    assert manifiesto["name"] == "Gestor de finanzas"
+    assert manifiesto["start_url"] == "/" and manifiesto["display"] == "standalone"
+    assert {i["sizes"] for i in manifiesto["icons"]} == {"192x192", "512x512"}
+
+
+@pytest.mark.parametrize("lado", [180, 192, 512])
+def test_los_iconos_son_png_del_tamano_justo(lado):
+    import struct
+    from app import CARPETA_ESTATICA
+    datos = (CARPETA_ESTATICA / f"icono-{lado}.png").read_bytes()
+
+    assert datos[1:4] == b"PNG"                                 # es un PNG de verdad
+    assert struct.unpack(">II", datos[16:24]) == (lado, lado)     # ancho y alto
+
+
 # ---------- Diseño: acento azul ----------
 
 def test_el_acento_es_azul(cliente):
