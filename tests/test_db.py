@@ -527,3 +527,53 @@ def test_no_se_puede_tocar_lo_de_otra_cuenta(dos_cuentas):
 def test_cada_dato_debe_ser_de_una_cuenta_que_exista(conexion):
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
         agregar_movimiento(conexion, 999, "gasto", 1000, "2026-12-05", "Comida", "")
+
+
+# ---------- Protección de la API pública de Supabase ----------
+
+from app.db import NOMBRES_DE_TABLAS, ROLES_DE_LA_API
+
+TABLAS = set(NOMBRES_DE_TABLAS)
+
+
+def tablas_de_la_base(conexion):
+    filas = conexion.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+    return {fila["tablename"] for fila in filas}
+
+
+def test_toda_tabla_tiene_la_seguridad_por_filas_activada(conexion):
+    # Con RLS activado y sin reglas, la API pública de Supabase no puede leer ni una fila.
+    # Recorre TODAS las tablas: una tabla nueva sin protección hace fallar este test.
+    filas = conexion.execute(
+        "SELECT relname, relrowsecurity FROM pg_class"
+        " WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'"
+    ).fetchall()
+
+    assert {fila["relname"] for fila in filas} == tablas_de_la_base(conexion) >= TABLAS
+    assert all(fila["relrowsecurity"] for fila in filas), filas
+
+
+@pytest.mark.parametrize("rol", ROLES_DE_LA_API)
+def test_la_api_publica_no_tiene_permisos_sobre_ninguna_tabla(conexion, rol):
+    for tabla in tablas_de_la_base(conexion):
+        for permiso in ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"):
+            assert not conexion.execute(
+                "SELECT has_table_privilege(%s, %s, %s) AS puede", (rol, tabla, permiso)
+            ).fetchone()["puede"], (rol, tabla, permiso)
+
+
+@pytest.mark.parametrize("rol", ROLES_DE_LA_API)
+def test_la_api_publica_no_puede_usar_los_contadores_de_id(conexion, rol):
+    secuencias = conexion.execute(
+        "SELECT sequencename FROM pg_sequences WHERE schemaname = 'public'").fetchall()
+    assert secuencias
+    for fila in secuencias:
+        assert not conexion.execute(
+            "SELECT has_sequence_privilege(%s, %s, 'USAGE') AS puede", (rol, fila["sequencename"])
+        ).fetchone()["puede"], (rol, fila["sequencename"])
+
+
+def test_la_app_sigue_funcionando_con_la_proteccion(conexion):
+    # La app se conecta como dueña de las tablas: RLS no la frena.
+    agregar_movimiento(conexion, USUARIO, "gasto", 1000, "2026-12-05", "Comida", "")
+    assert len(listar_movimientos(conexion, USUARIO)) == 1

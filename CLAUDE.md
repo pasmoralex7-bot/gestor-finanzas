@@ -17,6 +17,8 @@ Los requisitos están en `docs/requisitos.md`.
   PostgreSQL 17 local (`TEST_DATABASE_URL`, base `gestor_pruebas`). `tests/conftest.py` vacía las
   tablas antes de cada test y se niega a usar una base que no sea localhost/...pruebas.
   `datos/finanzas.sqlite` (ignorado) queda solo como respaldo de la época SQLite.
+- Toda tabla nueva debe sumarse a `NOMBRES_DE_TABLAS` en `app/db.py`: así se le activa RLS y
+  se le quitan los permisos de la API pública de Supabase (un test lo exige).
 - Dependencias gestionadas con `uv` (entorno aislado en `.venv`).
 - Seguridad: Flask-WTF (CSRF en todos los formularios POST) y python-dotenv (lee `.env`).
   La clave secreta (`SECRET_KEY`) vive en `.env`, se crea sola si falta y nunca va a git.

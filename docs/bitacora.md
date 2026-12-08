@@ -568,3 +568,19 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - 288 tests pasan, cobertura 100 %, Bandit sin avisos.
 - **La app real no se reinició**: el proceso abierto sigue con el código anterior hasta
   que los datos estén en Supabase (commit 3).
+
+## 2026-12-08 — Publicación, fase 3 (2/3): la API pública de Supabase, cerrada
+- Riesgo (documentación de Supabase): cada tabla nueva de `public` queda publicada por su
+  API, a la que se entra con la clave "anon" (visible en cualquier web que la use). Sin
+  protección, alguien con la dirección del proyecto podría leer o cambiar las tablas.
+- `crear_tablas` ahora llama a `_cerrar_la_api_publica`:
+  1. **RLS** (seguridad por filas) activada en las 4 tablas y sin reglas: la API no ve
+     ninguna fila. La app entra como dueña de las tablas, así que no le afecta.
+  2. **Sin permisos** para los roles de la API (`anon`, `authenticated`) sobre las tablas y
+     sus contadores de id (`REVOKE`). En un PostgreSQL que no es Supabase esos roles no
+     existen y este paso no hace nada.
+  - Nombres de tablas y roles armados con `psycopg.sql.Identifier` (forma segura).
+- Tests: `conftest.py` simula Supabase (crea esos roles y les da por defecto todos los
+  permisos, como hace Supabase), así el test comprueba que de verdad se quitan.
+  - Guardia: un test recorre TODAS las tablas de la base y falla si alguna no tiene RLS.
+- 294 tests pasan, cobertura 100 %, Bandit sin avisos.

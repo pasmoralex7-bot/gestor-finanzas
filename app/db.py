@@ -13,6 +13,7 @@ import re
 from datetime import date
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 
 TIPOS_VALIDOS = ("ingreso", "gasto")
@@ -80,11 +81,42 @@ _TABLAS = (
 )
 
 
+NOMBRES_DE_TABLAS = ("usuarios", "movimientos", "presupuestos", "fijos")
+
+# Roles con los que entra la API pública de Supabase (con la clave "anon" que cualquiera
+# puede ver en una web). Esta app no usa esa API: habla con la base directamente.
+ROLES_DE_LA_API = ("anon", "authenticated")
+
+
 def crear_tablas(conexion):
-    """Crea las tablas si todavía no existen (no borra nada)."""
+    """Crea las tablas si todavía no existen (no borra nada) y las protege."""
     for sentencia in _TABLAS:
         conexion.execute(sentencia)
+    _cerrar_la_api_publica(conexion)
     conexion.commit()
+
+
+def _cerrar_la_api_publica(conexion):
+    """Que nadie pueda leer ni cambiar las tablas por la API pública de Supabase.
+
+    Supabase publica cada tabla nueva por esa API. Dos barreras, como recomienda su
+    documentación:
+    1. Seguridad por filas (RLS) activada y sin reglas: la API no ve ninguna fila.
+       La app no se ve afectada: entra como dueña de las tablas.
+    2. Se quitan a los roles de la API los permisos sobre las tablas y sus contadores de id.
+    (En un PostgreSQL que no es Supabase esos roles no existen y el paso 2 no hace nada.)
+    """
+    for tabla in NOMBRES_DE_TABLAS:
+        conexion.execute(sql.SQL("ALTER TABLE {} ENABLE ROW LEVEL SECURITY")
+                         .format(sql.Identifier(tabla)))
+    roles = conexion.execute(
+        "SELECT rolname FROM pg_roles WHERE rolname = ANY(%s)", (list(ROLES_DE_LA_API),)
+    ).fetchall()
+    for fila in roles:
+        rol = sql.Identifier(fila["rolname"])
+        tablas = sql.SQL(", ").join(sql.Identifier(tabla) for tabla in NOMBRES_DE_TABLAS)
+        conexion.execute(sql.SQL("REVOKE ALL ON {} FROM {}").format(tablas, rol))
+        conexion.execute(sql.SQL("REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM {}").format(rol))
 
 
 # ---------- Movimientos ----------

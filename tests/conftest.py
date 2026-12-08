@@ -12,8 +12,9 @@ from urllib.parse import urlsplit
 
 import pytest
 from dotenv import dotenv_values
+from psycopg import sql
 
-from app.db import conectar, crear_tablas
+from app.db import ROLES_DE_LA_API, conectar, crear_tablas
 
 ARCHIVO_ENV = Path(__file__).resolve().parent.parent / ".env"
 
@@ -44,8 +45,22 @@ def _base_de_pruebas():
     with conectar(direccion) as con:
         con.execute("DROP SCHEMA public CASCADE")
         con.execute("CREATE SCHEMA public")
+        simular_supabase(con)
         crear_tablas(con)
     return direccion
+
+
+def simular_supabase(con):
+    """Prepara la base de pruebas como Supabase: con los roles de su API pública y
+    dándoles, por defecto, todos los permisos sobre cada tabla nueva de `public`.
+    Así los tests comprueban de verdad que crear_tablas se los quita."""
+    for rol in ROLES_DE_LA_API:
+        existe = con.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (rol,)).fetchone()
+        if not existe:
+            con.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(sql.Identifier(rol)))
+        for objetos in ("TABLES", "SEQUENCES"):
+            con.execute(sql.SQL("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON {} TO {}")
+                        .format(sql.SQL(objetos), sql.Identifier(rol)))
 
 
 @pytest.fixture
