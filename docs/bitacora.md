@@ -503,4 +503,4 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
 - Plantilla reutilizable `_campo_clave.html` (macro `campo_clave`) y lógica en
   `formularios.js` (sin JavaScript dentro del HTML, por la CSP). El botón empieza oculto y
   solo aparece si el script funciona; al enviar, las contraseñas vuelven a ocultarse.
-- Probado en el navegador (modo claro y oscuro). Tests: 268 pasan.
+- Probado en el navegador (modo claro y oscuro). Tests: 269 pasan.
