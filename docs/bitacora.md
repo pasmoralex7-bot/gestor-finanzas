@@ -653,3 +653,16 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   HSTS, "Crear cuenta" pide el código. Con una cuenta temporal inventada (borrada después):
   crear cuenta 0,76 s; inicio, fijos, presupuestos, evolución y CSV 0,25-0,31 s (más rápido
   que la app local, porque Vercel está al lado de Supabase).
+
+## 2026-12-08 — La app en el celular
+- En el celular la página se veía achicada: tarjetas angostas, campos que se salían, el
+  saldo apretado. Reproducido en un navegador de 390 px (Playwright, base de pruebas con
+  datos inventados): la página medía 430 px. Causa: `label.ancho { grid-column: span 2 }`
+  obligaba a 2 columnas donde solo cabe 1, y el celular achicaba todo para que entrara.
+- Arreglo en `estilos.css`, solo para pantallas de hasta 600 px (la computadora no cambia):
+  la descripción ocupa la fila (`1 / -1`), saldo en columna, menos relleno, título más chico,
+  presupuestos que pasan a 2 renglones, tablas que se deslizan de lado, y en la tabla de
+  movimientos se oculta la descripción (`.descripcion`) para que el monto entre sin deslizar.
+- Comprobado: ningún elemento más ancho que la pantalla en inicio, fijos, presupuestos,
+  evolución y editar. 323 tests pasan.
+- Lección: una copia de la app sin `--debug` no relee las plantillas; reiniciarla tras cambiarlas.

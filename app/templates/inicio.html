@@ -161,7 +161,7 @@
       <table>
         <thead>
           <tr>
-            <th>Fecha</th><th>Categoría</th><th>Descripción</th>
+            <th>Fecha</th><th>Categoría</th><th class="descripcion">Descripción</th>
             <th class="monto">Monto</th><th></th>
           </tr>
         </thead>
@@ -170,7 +170,7 @@
             <tr class="{{ m.tipo }}" style="--i: {{ loop.index0 }}">
               <td>{{ m.fecha }}</td>
               <td>{{ m.categoria }}</td>
-              <td>{{ m.descripcion }}</td>
+              <td class="descripcion">{{ m.descripcion }}</td>
               <td class="monto">{{ (m.monto if m.tipo == 'ingreso' else -m.monto) | guaranies }}</td>
               <td class="acciones">
                 <a class="boton-fantasma" href="{{ url_for('editar', id_movimiento=m.id) }}">Editar</a>

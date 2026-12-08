@@ -455,3 +455,31 @@ body, section, .resumen div, th, td, h1 a {
   * { transition: none !important; animation: none !important; }
 }
 .saldo .cambiar-monto { text-transform: none; letter-spacing: 0; }
+
+/* ---------- Celular (pantallas de hasta 600 px de ancho) ----------
+   En la computadora no cambia nada. La regla de oro: nada puede ser más ancho que la
+   pantalla, porque entonces el celular achica toda la página para que entre. */
+
+@media (max-width: 600px) {
+  main { padding: 24px 16px; }
+  h1 { font-size: 28px; }
+  section { padding: 16px; }
+
+  /* La descripción ocupa la fila entera, sin crear una segunda columna que no cabe. */
+  label.ancho { grid-column: 1 / -1; }
+
+  /* Saldo: el monto va debajo del texto, no al lado. */
+  .saldo { flex-direction: column; align-items: flex-start; }
+  .saldo strong { font-size: 40px; }
+
+  /* Presupuesto: si "categoría · marca · monto" no entra en un renglón, sigue debajo. */
+  .presupuesto-cabecera { flex-wrap: wrap; row-gap: 4px; }
+
+  /* Tablas con varias columnas: se deslizan de lado dentro de su tarjeta. */
+  table { display: block; overflow-x: auto; }
+  th, td { white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+  td { font-size: 14px; }
+  /* Movimientos: sin la descripción (es opcional y se ve en "Editar"), así el monto
+     entra en la pantalla sin tener que deslizar. */
+  .descripcion { display: none; }
+}

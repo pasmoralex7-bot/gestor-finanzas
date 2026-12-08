@@ -891,6 +891,30 @@ def test_cambiar_monto_lleva_a_editar_el_fijo(cliente_el_dia):
     assert f'href="/fijos/{id_}">Cambiar monto</a>' in html
 
 
+# ---------- Diseño: celular ----------
+
+def test_hay_estilos_para_celular(cliente):
+    # Revisado a ojo en un navegador de 390 px de ancho: nada más ancho que la pantalla.
+    respuesta = cliente.get("/static/estilos.css")
+    css = respuesta.get_data(as_text=True)
+    respuesta.close()
+    celular = css.split("@media (max-width: 600px)")[1]
+
+    assert "label.ancho { grid-column: 1 / -1; }" in celular   # sin una 2.ª columna forzada
+    assert ".saldo { flex-direction: column;" in celular        # el monto debajo del texto
+    assert "table { display: block; overflow-x: auto; }" in celular
+    assert ".descripcion { display: none; }" in celular
+
+
+def test_la_descripcion_de_la_tabla_se_puede_ocultar_en_el_celular(cliente):
+    cliente.post("/nuevo", data={"tipo": "gasto", "monto": "1.000", "fecha": "2026-12-01",
+                                 "categoria": "Comida", "descripcion": "Almuerzo"})
+    html = cliente.get("/").get_data(as_text=True)
+
+    assert '<th class="descripcion">Descripción</th>' in html
+    assert '<td class="descripcion">Almuerzo</td>' in html
+
+
 # ---------- Diseño: acento azul ----------
 
 def test_el_acento_es_azul(cliente):
