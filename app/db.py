@@ -23,10 +23,16 @@ TIPOS_VALIDOS = ("ingreso", "gasto")
 _FORMATO_MES = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
 
+# Opciones de cada conexión:
+# - row_factory=dict_row: cada fila llega como diccionario, fila["monto"] en vez de fila[2].
+# - prepare_threshold=None: psycopg no "prepara" consultas por su cuenta. En Vercel la app se
+#   conecta por el "transaction pooler" de Supabase, que no admite consultas preparadas.
+OPCIONES_DE_CONEXION = {"row_factory": dict_row, "prepare_threshold": None}
+
+
 def conectar(direccion):
     """Abre una conexión a la base de datos de esa dirección (postgresql://...)."""
-    # dict_row: cada fila llega como diccionario, fila["monto"] en vez de fila[2].
-    return psycopg.connect(direccion, row_factory=dict_row)
+    return psycopg.connect(direccion, **OPCIONES_DE_CONEXION)
 
 
 def crear_pool(direccion):
@@ -38,7 +44,7 @@ def crear_pool(direccion):
     """
     return ConnectionPool(
         direccion,
-        kwargs={"row_factory": dict_row},
+        kwargs=OPCIONES_DE_CONEXION,
         min_size=1,
         max_size=4,
         check=ConnectionPool.check_connection,

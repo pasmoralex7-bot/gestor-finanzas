@@ -5,7 +5,7 @@ sombras, un solo grosor de letra y **un único color de acento** (azul `#316be8`
 las acciones. Adaptado de una guía de estilo de referencia de una fintech (2026-12-07);
 se toma solo el estilo, nunca nombres ni logos de terceros.
 
-Los valores viven como variables CSS al principio de `app/static/estilos.css`.
+Los valores viven como variables CSS al principio de `public/static/estilos.css`.
 **Usar siempre las variables**, nunca colores o medidas sueltas.
 
 ## Colores

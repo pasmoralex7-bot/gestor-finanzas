@@ -6,13 +6,16 @@
 - Sin sesión iniciada solo se ven "Entrar", "Crear cuenta" y los archivos de diseño.
   Se comprueba antes de CADA visita (`exigir_sesion`), así una página nueva queda
   protegida aunque alguien se olvide de marcarla.
+- Con CODIGO_INVITACION configurado (en el servidor de la beta), crear una cuenta pide
+  ese código: solo se registra quien lo recibió.
 """
 
+import hmac
 import re
 from datetime import timedelta
 
 import psycopg
-from flask import redirect, render_template, request, session, url_for
+from flask import current_app, redirect, render_template, request, session, url_for
 from flask_login import LoginManager, UserMixin, current_user, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -72,6 +75,22 @@ def validar_registro(correo, clave, repetir):
     return None
 
 
+def invitacion_correcta(escrito):
+    """Sin código configurado, cualquiera puede registrarse; con código, hay que escribirlo.
+
+    compare_digest compara sin dar pistas por el tiempo que tarda (así no se puede
+    adivinar el código letra por letra).
+    """
+    codigo = current_app.config.get("CODIGO_INVITACION")
+    return not codigo or hmac.compare_digest(escrito.strip().encode(), codigo.encode())
+
+
+def pagina_registro(correo, error):
+    pide_invitacion = bool(current_app.config.get("CODIGO_INVITACION"))
+    return render_template("registrarse.html", correo=correo, error=error,
+                           pide_invitacion=pide_invitacion)
+
+
 def registrar_cuentas(app):
     login_manager.init_app(app)
     # "Mantener la sesión iniciada": cookie de 30 días que JavaScript no puede leer
@@ -85,11 +104,13 @@ def registrar_cuentas(app):
         if current_user.is_authenticated:
             return redirect(url_for("inicio"))
         if request.method == "GET":
-            return render_template("registrarse.html", correo="", error=None)
+            return pagina_registro("", None)
 
         correo = request.form.get("correo", "").strip().lower()
         clave = request.form.get("clave", "")
         error = validar_registro(correo, clave, request.form.get("repetir", ""))
+        if error is None and not invitacion_correcta(request.form.get("invitacion", "")):
+            error = "El código de invitación no es correcto."
         if error is None:
             conexion = obtener_conexion()
             try:
@@ -100,7 +121,7 @@ def registrar_cuentas(app):
                 iniciar_sesion(obtener_usuario(conexion, id_usuario))
                 return redirect(url_for("inicio"))
         # La contraseña nunca se vuelve a poner en la página; el correo sí, para no reescribirlo.
-        return render_template("registrarse.html", correo=correo, error=error), 400
+        return pagina_registro(correo, error), 400
 
     @app.route("/entrar", methods=["GET", "POST"])
     def entrar():

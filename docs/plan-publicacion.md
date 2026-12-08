@@ -18,8 +18,14 @@ Es un proyecto de aprendizaje: los testers reportan errores y la app se pule pas
   `SECRET_KEY` y una configuración de producción con el modo debug apagado.
 
 ## Próximo paso (al retomar)
-1. Proponer al usuario el plan detallado de la **fase 4 (Beta)**: dónde alojar la app
-   (servidor con HTTPS), servidor de producción (waitress/gunicorn) y testers. Esperar aprobación.
+Fase 4 aprobada (2026-12-08) con **Vercel** (Hobby, región São Paulo `gru1`), en vez de un
+servidor con gunicorn. Pasos:
+1. ✅ Preparar la app (`wsgi.py`, `vercel.json`, modo PRODUCCION, HSTS, `public/static`,
+   código de invitación, consultas no preparadas para el transaction pooler).
+2. El usuario crea la cuenta de Vercel, importa el repositorio y carga las variables
+   (`DATABASE_URL` del transaction pooler, `SECRET_KEY`, `CODIGO_INVITACION`).
+3. Comprobar el sitio publicado (celular y computadora, tiempos, cabeceras).
+4. Testers con datos inventados; errores en GitHub Issues (plantilla).
 
 ## Fases
 

@@ -7,7 +7,7 @@ Eres el agente de backend de gestor-finanzas, una app Flask hecha por un princip
 
 Alcance:
 - Trabajas en app/*.py (db.py, dinero.py, rutas.py, __init__.py) y tests/.
-- No editas plantillas ni CSS (app/templates/, app/static/): eso es del agente frontend.
+- No editas plantillas ni CSS (app/templates/, public/static/): eso es del agente frontend.
 
 Forma de trabajar:
 - Test primero: escribe o ajusta el test, luego el código, y ejecuta `uv run pytest`.

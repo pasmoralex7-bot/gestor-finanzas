@@ -9,7 +9,9 @@ import secrets
 from pathlib import Path
 
 from dotenv import load_dotenv
+from flask import request
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Protección CSRF: cada formulario POST debe traer su código de seguridad oculto
 # (csrf_token). Así otra página web no puede enviar formularios a esta app.
@@ -72,8 +74,41 @@ CABECERAS_DE_SEGURIDAD = {
 }
 
 
+# HSTS: "durante 2 años, entra a este sitio solo por HTTPS". Solo se envía en visitas
+# por HTTPS (en la computadora, por http://127.0.0.1, no tiene sentido).
+HSTS = "max-age=63072000; includeSubDomains"
+
+
 def agregar_cabeceras(respuesta):
     """Se ejecuta después de cada respuesta (after_request) y le agrega las cabeceras."""
     for nombre, valor in CABECERAS_DE_SEGURIDAD.items():
         respuesta.headers.setdefault(nombre, valor)
+    if request.is_secure:
+        respuesta.headers.setdefault("Strict-Transport-Security", HSTS)
     return respuesta
+
+
+FALTA_EN_EL_SERVIDOR = (
+    "Falta {nombre} en las variables del servidor (en Vercel: Settings → Environment "
+    "Variables). Sin eso la app no arranca, por seguridad."
+)
+
+
+def preparar_produccion(app):
+    """Ajustes para el servidor de internet (Vercel), que atiende por HTTPS.
+
+    - La clave secreta y el código de invitación vienen de las variables del servidor.
+      Si faltan, la app no arranca: nunca se inventa una clave (cada arranque tendría
+      otra y se cerrarían todas las sesiones) ni queda el registro abierto a cualquiera.
+    - Las cookies solo viajan por HTTPS (Secure).
+    - ProxyFix: Vercel recibe la visita por HTTPS y se la pasa a la app; con esto la app
+      sabe que fue por HTTPS (lo necesitan HSTS y la protección CSRF).
+    """
+    for nombre in ("SECRET_KEY", "CODIGO_INVITACION"):
+        if not app.config.get(nombre):
+            app.config[nombre] = os.environ.get(nombre)
+        if not app.config[nombre]:
+            raise RuntimeError(FALTA_EN_EL_SERVIDOR.format(nombre=nombre))
+    app.config["SESSION_COOKIE_SECURE"] = True
+    app.config["REMEMBER_COOKIE_SECURE"] = True
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)

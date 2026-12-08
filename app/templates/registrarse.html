@@ -21,6 +21,12 @@
 
       {{ campo_clave("repetir", "Repetir contraseña", "new-password", 8) }}
 
+      {% if pide_invitacion %}
+        <label>Código de invitación
+          <input type="text" name="invitacion" autocomplete="off" required>
+        </label>
+      {% endif %}
+
       <button type="submit">Crear cuenta</button>
     </form>
     <p class="nota-chica">¿Ya tienes cuenta? <a href="{{ url_for('entrar') }}">Entrar</a></p>

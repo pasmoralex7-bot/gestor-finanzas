@@ -25,13 +25,22 @@ Los requisitos están en `docs/requisitos.md`.
 - Seguridad: Flask-WTF (CSRF en todos los formularios POST) y python-dotenv (lee `.env`).
   La clave secreta (`SECRET_KEY`) vive en `.env`, se crea sola si falta y nunca va a git.
 - Cabeceras de seguridad con CSP (`app/seguridad.py`): **nada de JavaScript dentro del HTML**
-  (ni `<script>` con código ni `onclick`/`onsubmit`); todo va en archivos de `app/static/`.
+  (ni `<script>` con código ni `onclick`/`onsubmit`); todo va en archivos de `public/static/`.
   Confirmaciones: `data-confirmar="..."`; botón que cierra un desplegable: clase `cancelar`.
 - Páginas de error propias en `app/errores.py` (sin detalles internos).
-- Chart.js 4.6.3 (gráficos) guardado en `app/static/vendor/` (sin CDN: funciona sin internet).
+- Chart.js 4.6.3 (gráficos) guardado en `public/static/vendor/` (sin CDN: funciona sin internet).
+- Estilos, scripts e iconos en `public/static/` (Vercel sirve `public/` directamente; Flask los
+  sirve en la computadora con la misma dirección `/static/...`).
+- Beta en internet (fase 4): **Vercel**, región São Paulo (`gru1`, en `vercel.json`), plan Hobby.
+  Entrada: `wsgi.py` → `create_app({"PRODUCCION": True})` (`preparar_produccion` en
+  `app/seguridad.py`): exige `SECRET_KEY` y `CODIGO_INVITACION` en las variables de Vercel,
+  cookies Secure, ProxyFix, sin pool y **sin crear tablas** (una tabla nueva se crea al abrir
+  la app en la computadora, que usa la misma base). En Vercel `DATABASE_URL` es el
+  *transaction pooler* de Supabase (puerto 6543): por eso psycopg no prepara consultas
+  (`OPCIONES_DE_CONEXION` en `db.py`). Cada `git push` a `main` publica una versión nueva.
 
 ## Estado
-- Fase: Versiones 1-3 completas. Plan de publicación: fases 0-3 ✅ (2026-12-08); sigue la 4 (Beta).
+- Fase: Versiones 1-3 completas. Plan de publicación: fases 0-3 ✅ (2026-12-08); fase 4 (Beta, Vercel) en curso.
 - Plan V1: 1) base del proyecto ✅  2) dinero y base de datos ✅  3) registrar/listar + saldo ✅  4) editar/borrar ✅
 - V2: filtros por mes/categoría + resumen ✅ · gráfico de gastos (Chart.js) ✅ · presupuestos con aviso ✅ · exportar CSV ✅
 - V3: movimientos fijos con botón "Cobrar sueldo" (elegir fecha y confirmar) y aviso ✅ · Evolución (comparar meses) ✅ · icono de la pestaña ✅

@@ -619,3 +619,23 @@ Para volver a una versión anterior del *código* se usa git (`git log`), no est
   abre la conexión); fijos, presupuestos, evolución y CSV 200-260 ms. Si el inicio se
   siente lento, juntar algunas de sus consultas.
 - README: cómo crear el proyecto en Supabase y escribir `DATABASE_URL`. **Fase 3 terminada.**
+
+## 2026-12-08 — Publicación, fase 4 (1/4): la app lista para Vercel
+- El usuario prefirió **Vercel** (plan Hobby gratis, sin tarjeta) a Fly.io. Se eligió la región
+  São Paulo (`gru1`), junto a la base de Supabase. Vercel no tiene un servidor siempre
+  encendido: "despierta" la app en cada visita (la primera tras un rato tarda más).
+- `wsgi.py`: la entrada que busca Vercel → `create_app({"PRODUCCION": True})`.
+- `preparar_produccion` (`app/seguridad.py`): `SECRET_KEY` y `CODIGO_INVITACION` salen de las
+  variables del servidor y, si faltan, la app no arranca (nunca se inventa la clave ni queda
+  el registro abierto); cookies `Secure`; `ProxyFix` para saber que la visita vino por HTTPS.
+  En producción no se crean tablas (sería lento en cada arranque) ni se usa pool.
+- HSTS en toda respuesta por HTTPS (la app local por http:// no lo envía).
+- `app/static/` → `public/static/` (Vercel sirve `public/` sin pasar por Python; la
+  dirección `/static/...` no cambió). `vercel.json` les agrega `nosniff` y HSTS.
+- Código de invitación al crear cuenta (`hmac.compare_digest`, sin pistas por el tiempo).
+  Sin `CODIGO_INVITACION` (en la computadora) no se pide.
+- Supabase: en Vercel se usa el *transaction pooler* (puerto 6543), que no admite consultas
+  preparadas → `prepare_threshold=None` en todas las conexiones (`OPCIONES_DE_CONEXION`).
+- `.python-version` = 3.14 (Vercel usaría 3.12 por defecto).
+- 321 tests pasan (16 nuevos: `tests/test_produccion.py` y los de invitación), cobertura 100 %,
+  Bandit sin avisos.

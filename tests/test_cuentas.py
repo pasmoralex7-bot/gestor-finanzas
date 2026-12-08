@@ -211,3 +211,47 @@ def test_el_boton_mostrar_lo_maneja_un_archivo_aparte(cliente):
 
     assert "ver-clave" in js
     assert 'type = mostrar ? "text" : "password"' in js
+
+
+# ---------- Código de invitación (beta) ----------
+
+@pytest.fixture
+def con_invitacion(base_de_datos):
+    app = create_app({**CONFIG, "BASE_DE_DATOS": base_de_datos,
+                      "CODIGO_INVITACION": "codigo-de-prueba"})
+    return app.test_client(), base_de_datos
+
+
+def cuentas_creadas(base_de_datos):
+    with closing(conectar(base_de_datos)) as con:
+        return con.execute("SELECT COUNT(*) AS n FROM usuarios").fetchone()["n"]
+
+
+def test_sin_codigo_configurado_no_se_pide(cliente):
+    assert 'name="invitacion"' not in cliente.get("/registrarse").get_data(as_text=True)
+
+
+def test_con_codigo_configurado_se_pide(con_invitacion):
+    cliente, _ = con_invitacion
+    assert 'name="invitacion"' in cliente.get("/registrarse").get_data(as_text=True)
+
+
+@pytest.mark.parametrize("escrito", ["", "otro-codigo", "codigo-de-prueb"])
+def test_con_codigo_incorrecto_no_se_crea_la_cuenta(con_invitacion, escrito):
+    cliente, base = con_invitacion
+
+    respuesta = registrarse(cliente, invitacion=escrito)
+
+    assert respuesta.status_code == 400
+    assert "El código de invitación no es correcto." in respuesta.get_data(as_text=True)
+    assert cuentas_creadas(base) == 0
+
+
+def test_con_el_codigo_correcto_se_crea_la_cuenta(con_invitacion):
+    cliente, base = con_invitacion
+
+    respuesta = registrarse(cliente, invitacion=" codigo-de-prueba ")   # espacios de más: vale
+
+    assert respuesta.status_code == 200
+    assert cuentas_creadas(base) == 1
+    assert CORREO_DE_PRUEBA in respuesta.get_data(as_text=True)          # ya entró

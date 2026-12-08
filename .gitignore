@@ -33,3 +33,6 @@ graphify-out/
 
 # Resultados de la cobertura de tests (pytest-cov)
 .coverage
+
+# Carpeta local de la herramienta de Vercel (enlace con el proyecto)
+.vercel/

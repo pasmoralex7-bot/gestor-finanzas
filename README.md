@@ -18,7 +18,7 @@ Más detalle: [requisitos](docs/requisitos.md) · [bitácora de desarrollo](docs
 
 ## Tecnología
 Python 3.14, Flask, PostgreSQL (psycopg) y pytest. Gráficos con Chart.js (incluido en
-`app/static/vendor/`).
+`public/static/vendor/`).
 Las dependencias se gestionan con [uv](https://docs.astral.sh/uv/).
 
 ## Instalación
@@ -63,6 +63,20 @@ sola vez con `uv run python -m app.migrar_sqlite` (verifica filas y totales; el 
 SQLite no se modifica).
 
 Para programar (recarga sola con cada cambio): `uv run flask --app app run --debug`
+
+## Publicarla en internet (Vercel)
+La beta funciona en [Vercel](https://vercel.com/) (plan Hobby, gratuito), en la región de
+São Paulo (`vercel.json`). La entrada es `wsgi.py`.
+1. En Vercel: **Add New → Project**, importar este repositorio de GitHub.
+2. Antes de publicar, en **Environment Variables** agregar:
+   - `DATABASE_URL`: la dirección de Supabase de **Connect → Transaction pooler**
+     (puerto 6543), con la contraseña y sin corchetes.
+   - `SECRET_KEY`: una clave larga al azar (distinta de la del `.env`).
+   - `CODIGO_INVITACION`: el código que hay que escribir para crear una cuenta.
+   Si falta `SECRET_KEY` o `CODIGO_INVITACION`, la app no arranca (a propósito).
+3. **Deploy**. Después, cada `git push` publica la nueva versión sola.
+
+Vercel no crea las tablas al arrancar: se crean al abrir la app en la computadora.
 
 ## Tests
 Los tests usan un PostgreSQL instalado en la propia computadora (nunca la base real):
